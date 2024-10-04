@@ -1,0 +1,43 @@
+from rest_framework import serializers
+from .models import Employer
+from rest_framework import serializers
+from .models import Employee
+
+from django.contrib.auth.hashers import make_password
+class EmployerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Employer
+        fields = [
+            'company_name','company_contact','email','company_size','head_first_name','head_last_name','head_email','head_contact','password','is_active','verification_token', ]
+
+        extra_kwargs = {
+            'verification_token': {'read_only': True},  # Ensure this is read-only
+            'is_active': {'read_only': True},
+            'password': {'write_only': True},  # Ensure password is write-only
+            # Ensure is_active is set internally
+        }
+
+    def create(self, validated_data):
+        validated_data['password'] = make_password(validated_data['password'])
+        # Create the employer instance without the verification_token
+        employer = Employer(**validated_data)
+        employer.save()
+        return employer
+# serializers.py
+
+class EmployeeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Employee
+        fields = ['first_name', 'last_name', 'email', 'mobile_number', 'country', 'state', 'password', 'address', 'is_active','verification_token',]
+        extra_kwargs = {
+            'verification_token': {'read_only': True},  # Ensure this is read-only
+            'is_active': {'read_only': True},
+            'password': {'write_only': True},# Ensures password is not readable
+        }
+
+    def create(self, validated_data):
+        # Here you can add password hashing logic
+        validated_data['password'] = make_password(validated_data['password'])
+        employee = Employee(**validated_data)
+        employee.save()
+        return employee
