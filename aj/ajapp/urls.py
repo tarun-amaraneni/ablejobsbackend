@@ -13,7 +13,8 @@ urlpatterns = [
     path('verify_employer_link/<uuid:token>/', VerifyEmployerLinkView.as_view(), name='verify_employer_link'),
     path('employee_signup/', EmployeeSignupView.as_view(), name='employee_signup'),
     path('verify_employee_link/<uuid:token>/', VerifyEmployeeLinkView.as_view(), name='verify_employee_link'),
-    path('employer_login/', EmployerLoginView.as_view(), name='employer_login'),
-    path('employee_login/', EmployeeLoginView.as_view(), name='employee-login'),
-
+    path('user_login/', LoginView.as_view(), name='user_login'),
+    path('forgot_password/', ForgotPasswordView.as_view(), name='forgot_password'),
+    path('reset_password/<uuid:token>/', ResetPasswordView.as_view(), name='reset_password'),
+    path('add_jobs/', JobCreateView.as_view(), name='job-create'),
 ]

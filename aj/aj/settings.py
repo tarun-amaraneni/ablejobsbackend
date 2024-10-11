@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-e1z@@3+ebv7=w0!59z7dco(!sl+3%%h0@h=ns2%1k^vs3awmfu
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["3.86.53.72","127.0.0.1"]
 
 
 # Application definition
@@ -144,3 +144,31 @@ AUTHENTICATION_BACKENDS = (
 )
 
 
+AUTH_USER_MODEL = 'ajapp.Employer'
+from datetime import timedelta
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': 'INFO',
+        },
+        'ajapp': {  # Replace 'ajapp' with your app name
+            'handlers': ['console'],
+            'level': 'INFO',
+        },
+    },
+}
