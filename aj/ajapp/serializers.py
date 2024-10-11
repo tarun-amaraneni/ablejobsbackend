@@ -41,3 +41,25 @@ class EmployeeSerializer(serializers.ModelSerializer):
         employee = Employee(**validated_data)
         employee.save()
         return employee
+from django.contrib.auth.hashers import make_password
+from rest_framework import serializers
+
+from rest_framework import serializers
+
+class ResetPasswordSerializer(serializers.Serializer):
+    new_password = serializers.CharField(max_length=128)
+    confirm_password = serializers.CharField(max_length=128)
+
+    def validate(self, data):
+        if data['new_password'] != data['confirm_password']:
+            raise serializers.ValidationError("New password and confirmation password do not match.")
+        return data
+from rest_framework import serializers
+from .models import Job
+
+class JobSerializer(serializers.ModelSerializer):
+    posted_by = serializers.CharField(read_only=True)  # Keep posted_by read-only
+
+    class Meta:
+        model = Job
+        fields = '__all__'

@@ -2,8 +2,8 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from django.core.mail import send_mail
 from django.urls import reverse
-from .models import Employer
-from .serializers import EmployerSerializer
+from .models import *
+from .serializers import *
 from django.utils import timezone
 from datetime import timedelta
 from rest_framework import generics, status
@@ -138,56 +138,76 @@ class VerifyEmployeeLinkView(generics.GenericAPIView):
             return Response({"error": "Invalid verification link."}, status=status.HTTP_404_NOT_FOUND)
 # views.py
 
+
 from rest_framework import generics, status
 from rest_framework.response import Response
 from django.contrib.auth import authenticate
-
 from rest_framework_simplejwt.tokens import RefreshToken
-from .models import Employer
-from .serializers import EmployerSerializer
-class EmployerLoginView(generics.GenericAPIView):
-    serializer_class = EmployerSerializer  # You can create a specific serializer for login if needed.
+from .models import Employer, Employee  # Import both models
+from .serializers import EmployerSerializer, EmployeeSerializer  # Import your serializers
 
+"""class LoginView(generics.GenericAPIView):
     def post(self, request):
         email = request.data.get('email')
         password = request.data.get('password')
 
-        # Authenticate the employer
+        # Attempt to authenticate as Employer
         employer = authenticate(request, email=email, password=password)
 
-        if employer is None:
-            return Response({"error": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
+        if employer is not None:
+            if not employer.is_active:
+                return Response({"error": "Employer account is not active."}, status=status.HTTP_403_FORBIDDEN)
+            is_employer = True
+            employer_details = {
+                "company_name": employer.company_name,
+                "company_contact": employer.company_contact,
+                "email": employer.email,
+                "company_size": employer.company_size,
+                "head_first_name": employer.head_first_name,
+                "head_last_name": employer.head_last_name,
+                "head_email": employer.head_email,
+                "head_contact": employer.head_contact,
+                "is_active": employer.is_active,
+                "token_created_at": employer.token_created_at,
+                "verification_token": str(employer.verification_token),  # Convert UUID to string
+                "job_role": employer.job_role,
+                "id": employer.code,  # Use id instead of code
+            }
+            refresh = RefreshToken.for_user(employer)
+            return Response({
+                "refresh": str(refresh),
+                "access": str(refresh.access_token),
+                "is_employer": is_employer,
+                "employer_details": employer_details,
+            }, status=status.HTTP_200_OK)
 
-        if not employer.is_active:
-            return Response({"error": "Account is not active."}, status=status.HTTP_403_FORBIDDEN)
-        is_employer = employer.job_role == "Employer"
-        # Create tokens
-        refresh = RefreshToken.for_user(employer)
-        return Response({
-            "refresh": str(refresh),
-            "access": str(refresh.access_token),
-            "is_employer": is_employer,
-        }, status=status.HTTP_200_OK)
-class EmployeeLoginView(generics.GenericAPIView):
-    serializer_class = EmployeeSerializer
-
-    def post(self, request):
-        email = request.data.get('email')
-        password = request.data.get('password')
-
-        # Manually authenticate using Employee model
+        # Attempt to authenticate as Employee if Employer authentication fails
         try:
             employee = Employee.objects.get(email=email)
         except Employee.DoesNotExist:
             return Response({"error": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
 
-        # Check password
+        # Check password for Employee
         if not employee.check_password(password):
             return Response({"error": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
 
         # Check if employee is active
         if not employee.is_active:
-            return Response({"error": "Account is not active."}, status=status.HTTP_403_FORBIDDEN)
+            return Response({"error": "Employee account is not active."}, status=status.HTTP_403_FORBIDDEN)
+
+        employee_details = {
+            "first_name": employee.first_name,
+            "last_name": employee.last_name,
+            "email": employee.email,
+            "mobile_number": employee.mobile_number,
+            "country": employee.country,
+            "state": employee.state,
+            "address": employee.address,
+            "is_active": employee.is_active,
+            "verification_token": str(employee.verification_token),  # Convert UUID to string
+            "job_role": employee.job_role,
+            "id": employee.code,  # Use id instead of code
+        }
 
         # Generate tokens for Employee users
         refresh = RefreshToken.for_user(employee)
@@ -195,4 +215,158 @@ class EmployeeLoginView(generics.GenericAPIView):
             "refresh": str(refresh),
             "access": str(refresh.access_token),
             "is_employee": True,
+            "employee_details": employee_details,
+        }, status=status.HTTP_200_OK)"""
+class LoginView(generics.GenericAPIView):
+    def post(self, request):
+        email = request.data.get('email')
+        password = request.data.get('password')
+
+        employer = authenticate(request, email=email, password=password)
+        if employer is not None:
+            if not employer.is_active:
+                return Response({"error": "Employer account is not active."}, status=status.HTTP_403_FORBIDDEN)
+            return self.generate_token_and_response(employer, is_employer=True)
+
+        employee = authenticate(request, email=email, password=password)
+        if employee is None:
+            return Response({"error": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        if not employee.is_active:
+            return Response({"error": "Employee account is not active."}, status=status.HTTP_403_FORBIDDEN)
+
+        return self.generate_token_and_response(employee, is_employer=False)
+
+    def generate_token_and_response(self, user, is_employer):
+        details = {
+            "id": user.code,
+            "email": user.email,
+            "is_active": user.is_active,
+        }
+
+        if is_employer:
+            details.update({
+                "company_name": user.company_name,
+                "company_contact": user.company_contact,
+                "company_size": user.company_size,
+                "head_first_name": user.head_first_name,
+                "head_last_name": user.head_last_name,
+                "head_email": user.head_email,
+                "head_contact": user.head_contact,
+                "job_role": user.job_role,
+            })
+        else:
+            details.update({
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "contact": user.contact,
+                "cv_link": user.cv_link,
+            })
+
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            "refresh": str(refresh),
+            "access": str(refresh.access_token),
+            "user": details
         }, status=status.HTTP_200_OK)
+class JobCreateView(generics.CreateAPIView):
+    queryset = Job.objects.all()
+    serializer_class = JobSerializer
+
+    def perform_create(self, serializer):
+        employer = self.request.user
+        if isinstance(employer, Employer):
+            job_instance = serializer.save(posted_by=employer)
+            return Response(JobSerializer(job_instance).data, status=status.HTTP_201_CREATED)
+        else:
+            return Response({"error": "Invalid employer."}, status=status.HTTP_403_FORBIDDEN)
+
+import uuid
+
+class ForgotPasswordView(generics.GenericAPIView):
+    def post(self, request):
+        email = request.data.get('email')
+
+        # Check if the user is an employer or employee
+        try:
+            user = Employer.objects.get(email=email)
+        except Employer.DoesNotExist:
+            try:
+                user = Employee.objects.get(email=email)
+            except Employee.DoesNotExist:
+                return Response({"error": "No user found with this email."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Generate a password reset token and save it
+        user.verification_token = uuid.uuid4()
+        user.token_created_at = timezone.now()
+        user.save()
+
+        # Generate the password reset link
+        reset_link = self.generate_reset_link(user)
+
+        # Send the password reset email with a button
+        self.send_reset_email(email, reset_link)
+
+        return Response({"message": "Password reset link has been sent to your email."}, status=status.HTTP_200_OK)
+
+    def generate_reset_link(self, user):
+        token = user.verification_token
+        return self.request.build_absolute_uri(reverse('reset_password', args=[token]))
+
+    def send_reset_email(self, email, link):
+        message = f'''
+        <html>
+            <body>
+                <h2>Forgot Password</h2>
+                <p>Click the button below to reset your password:</p>
+                <a href="{link}" style="padding: 10px 15px; background-color: red; color: white; text-decoration: none; border-radius: 5px;">
+                    Reset Password
+                </a>
+                <p>This link will expire in 30 minutes.</p>
+            </body>
+        </html>
+        '''
+        send_mail(
+            'Reset Your Password',
+            'This is a plain text fallback message.',
+            'your_email@example.com',  # Replace with your sender email
+            [email],
+            fail_silently=False,
+            html_message=message,
+        )
+
+from rest_framework import generics, status
+from rest_framework.response import Response
+from django.utils import timezone
+from .models import Employer, Employee
+from django.contrib.auth.hashers import make_password
+from .serializers import *
+class ResetPasswordView(generics.GenericAPIView):
+    serializer_class = ResetPasswordSerializer
+
+    def post(self, request, token):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        new_password = serializer.validated_data['new_password']
+
+        # Check if the user is an employer or employee based on the token
+        try:
+            user = Employer.objects.get(verification_token=token)
+        except Employer.DoesNotExist:
+            try:
+                user = Employee.objects.get(verification_token=token)
+            except Employee.DoesNotExist:
+                return Response({"error": "Invalid or expired token."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Check if the token has expired
+        if timezone.now() - user.token_created_at > timedelta(minutes=30):
+            return Response({"error": "Verification link has expired."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Update the user's password
+        user.password = make_password(new_password)  # Hash the new password
+        user.verification_token = uuid.uuid4()  # Generate a new token
+        user.token_created_at = timezone.now()  # Update the timestamp
+        user.save()
+
+        return Response({"message": "Password has been reset successfully."}, status=status.HTTP_200_OK)
