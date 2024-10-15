@@ -63,3 +63,23 @@ class JobSerializer(serializers.ModelSerializer):
     class Meta:
         model = Job
         fields = '__all__'
+# ajapp/serializers.py
+
+from rest_framework import serializers
+from .models import Job
+
+class JobListSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Job
+        fields = '__all__'  # Fetch all fields for job listing
+    def update(self, instance, validated_data):
+        # Ensure the 'code' field is not modified
+        validated_data.pop('code', None)
+        return super().update(instance, validated_data)
+from rest_framework import generics
+from .models import Job  # Assuming Job is your model
+from .serializers import JobSerializer
+
+class GetJobsView(generics.ListAPIView):
+    queryset = Job.objects.all()  # Define the queryset
+    serializer_class = JobSerializer

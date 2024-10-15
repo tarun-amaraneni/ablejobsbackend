@@ -17,4 +17,7 @@ urlpatterns = [
     path('forgot_password/', ForgotPasswordView.as_view(), name='forgot_password'),
     path('reset_password/<uuid:token>/', ResetPasswordView.as_view(), name='reset_password'),
     path('add_jobs/', JobCreateView.as_view(), name='job-create'),
+    path('jobs/', GetJobsView.as_view(), name='get_jobs'),
+    path('jobs/delete/<str:code>/', DeleteJobView.as_view(), name='delete_job'),
+    path('jobs/edit/<str:code>/', EditJobView.as_view(), name='edit_job'),
 ]

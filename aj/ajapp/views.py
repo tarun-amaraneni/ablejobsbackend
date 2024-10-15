@@ -370,3 +370,63 @@ class ResetPasswordView(generics.GenericAPIView):
         user.save()
 
         return Response({"message": "Password has been reset successfully."}, status=status.HTTP_200_OK)
+# ajapp/views.py
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from .models import Job
+from .serializers import JobListSerializer  # Use the renamed JobListSerializer
+
+
+from rest_framework import generics
+from .models import Job
+from .serializers import JobSerializer
+
+class GetJobsView(generics.ListAPIView):
+    serializer_class = JobSerializer
+
+    def get_queryset(self):
+        # You can add custom filtering logic here if needed
+        return Job.objects.all()  # Return the queryset dynamically
+from rest_framework import generics
+from rest_framework.response import Response
+from rest_framework import status
+from .models import Job
+
+class DeleteJobView(generics.DestroyAPIView):
+    queryset = Job.objects.all()
+    lookup_field = 'code'  # This allows deletion based on 'code'
+
+    def delete(self, request, *args, **kwargs):
+        # Retrieve the job using the code from URL
+        try:
+            job = self.get_object()
+            job.delete()
+            return Response({'message': 'Job deleted successfully.'}, status=status.HTTP_200_OK)
+        except Job.DoesNotExist:
+            return Response({'error': 'Job not found.'}, status=status.HTTP_404_NOT_FOUND)
+from rest_framework import generics, status
+from rest_framework.response import Response
+from .models import Job
+from .serializers import JobSerializer
+
+class EditJobView(generics.UpdateAPIView):
+    queryset = Job.objects.all()
+    serializer_class = JobSerializer
+    lookup_field = 'code'  # Use 'code' as the lookup field
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        job_code = kwargs.get('code')
+
+        try:
+            job = self.get_object()  # Fetch the job using 'code'
+        except Job.DoesNotExist:
+            return Response({'error': f'Job with code {job_code} not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Use the serializer to validate and save the changes
+        serializer = self.get_serializer(job, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
