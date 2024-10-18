@@ -248,11 +248,23 @@ class LoginView(generics.GenericAPIView):
             details.update({
                 "company_name": user.company_name,
                 "company_contact": user.company_contact,
-                "company_size": user.company_size,
+                "company_website": user.company_website,
+                "industry": user.industry,
+                "location": user.location,
+                "size_of_company": user.size_of_company,
+                "fblink": user.fblink,
+                "instalink": user.instalink,
+                "linkedinlink": user.linkedinlink,
+                "xlink": user.xlink,
+                "company_logo":'/api'+ user.company_logo.url if user.company_logo else None,  # Get URL if exists
+                "gst_file": '/api'+user.gst_file.url if user.gst_file else None,
+                "pan": '/api'+user.pan.url if user.pan else None,
+                "registration_certificate":'/api'+ user.registration_certificate.url if user.registration_certificate else None,
                 "head_first_name": user.head_first_name,
                 "head_last_name": user.head_last_name,
                 "head_email": user.head_email,
                 "head_contact": user.head_contact,
+                "head_designation": user.head_designation,
                 "job_role": user.job_role,
             })
         else:

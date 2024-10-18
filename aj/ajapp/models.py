@@ -20,7 +20,7 @@ class CustomUserManager(BaseUserManager):
 
 
 # Employer Model
-class Employer(AbstractBaseUser, PermissionsMixin):
+"""class Employer(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True)
     company_name = models.CharField(max_length=255)
     company_contact = models.CharField(max_length=10)
@@ -40,6 +40,56 @@ class Employer(AbstractBaseUser, PermissionsMixin):
     REQUIRED_FIELDS = ['company_name']
 
     # Custom related_name to avoid clashes
+    groups = models.ManyToManyField(
+        'auth.Group',
+        related_name='employer_user_set',
+        blank=True,
+        help_text='The groups this user belongs to.'
+    )
+    user_permissions = models.ManyToManyField(
+        'auth.Permission',
+        related_name='employer_user_permissions',
+        blank=True,
+        help_text='Specific permissions for this user.'
+    )
+
+    objects = CustomUserManager()
+
+    def __str__(self):
+        return self.email"""
+# Updated Employer Model
+class Employer(AbstractBaseUser, PermissionsMixin):
+    email = models.EmailField(unique=True)
+    company_name = models.CharField(max_length=255)
+    company_contact = models.CharField(max_length=10)
+    code = models.CharField(max_length=10, unique=True, blank=True)
+    company_size = models.CharField(max_length=255)
+    head_first_name = models.CharField(max_length=255)
+    head_last_name = models.CharField(max_length=255)
+    head_email = models.EmailField(unique=True)
+    head_contact = models.CharField(max_length=10)
+    job_role = models.CharField(max_length=255, default='Employer')
+    is_active = models.BooleanField(default=False)
+    is_staff = models.BooleanField(default=False)
+    verification_token = models.UUIDField(default=uuid.uuid4, editable=False)
+    token_created_at = models.DateTimeField(auto_now_add=True)
+    company_website = models.URLField(max_length=255, blank=True)
+    industry = models.CharField(max_length=255, blank=True)
+    location = models.CharField(max_length=255, blank=True)
+    size_of_company = models.CharField(max_length=255, blank=True)
+    fblink = models.URLField(max_length=255, blank=True)
+    instalink = models.URLField(max_length=255, blank=True)
+    linkedinlink = models.URLField(max_length=255, blank=True)
+    xlink = models.URLField(max_length=255, blank=True)
+    company_logo = models.ImageField(upload_to='company_logos/', blank=True, null=True)
+    gst_file = models.FileField(upload_to='documents/gst/', blank=True, null=True)
+    pan = models.FileField(upload_to='documents/pan/', blank=True, null=True)
+    registration_certificate = models.FileField(upload_to='documents/certificates/', blank=True, null=True)
+    head_designation = models.CharField(max_length=255, blank=True)
+
+    USERNAME_FIELD = 'email'  # Setting the unique identifier as email
+    REQUIRED_FIELDS = ['company_name']
+
     groups = models.ManyToManyField(
         'auth.Group',
         related_name='employer_user_set',

@@ -4,7 +4,7 @@ from rest_framework import serializers
 from .models import Employee
 
 from django.contrib.auth.hashers import make_password
-class EmployerSerializer(serializers.ModelSerializer):
+"""class EmployerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Employer
         fields = [
@@ -22,8 +22,31 @@ class EmployerSerializer(serializers.ModelSerializer):
         # Create the employer instance without the verification_token
         employer = Employer(**validated_data)
         employer.save()
-        return employer
+        return employer"""
 # serializers.py
+from rest_framework import serializers
+from .models import Employer
+from django.contrib.auth.hashers import make_password
+
+class EmployerSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True)  # Make sure to include password as a field
+
+    class Meta:
+        model = Employer
+        fields = [
+            'company_name', 'company_contact', 'email', 'company_website', 'industry', 
+            'location', 'size_of_company', 'fblink', 'instalink', 'linkedinlink', 'xlink',
+            'company_logo', 'gst_file', 'pan', 'registration_certificate',
+            'head_first_name', 'head_last_name', 'head_email', 'head_contact', 'head_designation',
+            'password'  # Add password to fields
+        ]
+
+    def create(self, validated_data):
+        password = validated_data.pop('password')  # Get the password from validated_data
+        validated_data['password'] = make_password(password)  # Hash the password
+        employer = Employer(**validated_data)  # Create the Employer instance
+        employer.save()  # Save the instance
+        return employer
 
 class EmployeeSerializer(serializers.ModelSerializer):
     class Meta:

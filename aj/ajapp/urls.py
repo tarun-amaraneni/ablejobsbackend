@@ -7,6 +7,8 @@ router = DefaultRouter()
 from .views import *
 from django.urls import path
 from .views import EmployerSignupView
+from django.conf import settings
+from django.conf.urls.static import static
 urlpatterns = [
     path('', include(router.urls)),
     path('employer_signup/', EmployerSignupView.as_view(), name='employer_signup'),
@@ -21,3 +23,5 @@ urlpatterns = [
     path('jobs/delete/<str:code>/', DeleteJobView.as_view(), name='delete_job'),
     path('jobs/edit/<str:code>/', EditJobView.as_view(), name='edit_job'),
 ]
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

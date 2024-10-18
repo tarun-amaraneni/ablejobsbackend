@@ -172,3 +172,13 @@ LOGGING = {
         },
     },
 }
+# settings.py
+import os
+# URL for accessing media files (for development purposes)
+MEDIA_URL = '/media/'
+
+# Directory on the server where media files will be stored
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# Ensure DEBUG is set to True for development if you're serving files locally
+DEBUG = True
