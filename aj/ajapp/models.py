@@ -86,6 +86,7 @@ class Employer(AbstractBaseUser, PermissionsMixin):
     pan = models.FileField(upload_to='documents/pan/', blank=True, null=True)
     registration_certificate = models.FileField(upload_to='documents/certificates/', blank=True, null=True)
     head_designation = models.CharField(max_length=255, blank=True)
+    last_login = models.DateTimeField(auto_now=True, null=True)
 
     USERNAME_FIELD = 'email'  # Setting the unique identifier as email
     REQUIRED_FIELDS = ['company_name']
@@ -110,20 +111,63 @@ class Employer(AbstractBaseUser, PermissionsMixin):
 
 
 # Employee Model
+
 class Employee(AbstractBaseUser, PermissionsMixin):
-    email = models.EmailField(unique=True)
+    # Existing fields
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
+    email = models.EmailField(unique=True)
     mobile_number = models.CharField(max_length=15)
     country = models.CharField(max_length=100)
     state = models.CharField(max_length=100)
     address = models.TextField()
-    code = models.CharField(max_length=10, unique=True, blank=True)
-    job_role = models.CharField(max_length=255, default='Employee')
+
+    # Educational Information
+    college = models.CharField(max_length=255, blank=True, null=True)
+    degree = models.CharField(max_length=255, blank=True, null=True)
+    field_of_study = models.CharField(max_length=255, blank=True, null=True)
+    startdate = models.DateField(blank=True, null=True)
+    enddate = models.DateField(blank=True, null=True)
+    grade = models.CharField(max_length=10, blank=True, null=True)
+    activities = models.CharField(max_length=500, blank=True, null=True)
+    education_description = models.TextField(max_length=1000, blank=True, null=True)
+
+    # Work Information
+    jobrole = models.CharField(max_length=255, default='Employee')
+    employment_type = models.CharField(max_length=100, blank=True, null=True)
+    companyname = models.CharField(max_length=255, blank=True, null=True)
+    job_startdate = models.DateField(blank=True, null=True)
+    job_enddate = models.DateField(blank=True, null=True)
+    location = models.CharField(max_length=255, blank=True, null=True)
+    location_type = models.CharField(max_length=100, blank=True, null=True)
+    work_description = models.TextField(max_length=1000, blank=True, null=True)
+
+    # Skills
+    skills = models.TextField(blank=True, null=True)
+
+    # Projects
+    projecttitle = models.CharField(max_length=255, blank=True, null=True)
+    projectstatus = models.CharField(max_length=100, blank=True, null=True)
+    details_of_project = models.TextField(blank=True, null=True)
+
+    # Disability Information
+    disability = models.CharField(max_length=255, blank=True, null=True)
+    disability_percentage = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
+    disability_certificate = models.FileField(upload_to='disability_certificates/', blank=True, null=True)
+
+    # Work Availability
+    availability_of_work = models.CharField(max_length=255, blank=True, null=True)
+
+    # Languages Known
+    languages_known = models.CharField(max_length=255, blank=True, null=True)
+
+    # Relocation
+    willing_to_relocate = models.BooleanField(default=False)
     is_active = models.BooleanField(default=False)
     is_staff = models.BooleanField(default=False)
     verification_token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     token_created_at = models.DateTimeField(auto_now_add=True)
+    # Existing Fields...
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['first_name', 'last_name']
@@ -149,21 +193,33 @@ class Employee(AbstractBaseUser, PermissionsMixin):
 
 
 # Job Model
+from django.db import models
+from django.utils import timezone
+
 class Job(models.Model):
-    company_name = models.CharField(max_length=255)
-    job_role = models.CharField(max_length=255)
-    job_type = models.CharField(max_length=100)  # e.g., Full-time, Part-time, Contract
-    experience_years = models.IntegerField()
-    experience_months = models.IntegerField()
-    salary = models.DecimalField(max_digits=10, decimal_places=2)
-    required_technology_stack = models.TextField()
-    location = models.CharField(max_length=255)
-    job_description = models.TextField()
-    notice_period = models.CharField(max_length=100)  # e.g., Immediate, 30 days
+    job_title = models.CharField(max_length=255)  # jobtitle
+    company_name = models.CharField(max_length=255)  # companyname
+    employment_type = models.CharField(max_length=100)  # employementtype
+    skills = models.TextField()  # skills
+    code = models.CharField(max_length=10, unique=True, blank=True)
+    department = models.CharField(max_length=255)  # department
+    industry = models.CharField(max_length=255)  # industry
+    work_mode = models.CharField(max_length=100)  # workmode (e.g., Remote, On-site, Hybrid)
+    state = models.CharField(max_length=100)  # state
+    location = models.CharField(max_length=255)  # location
+    description = models.TextField()  # description
+    salary_offered = models.DecimalField(max_digits=10, decimal_places=2)  # salaryoffered
+    disability_eligible = models.CharField(max_length=100)  # disabiltyeligibiled
+    experience_required = models.CharField(max_length=100)  # expereience required
+    company_website = models.URLField(null=True, blank=True)  # websiteof comapny
+    number_of_positions = models.IntegerField()  # no of positions
+    notice_period = models.CharField(max_length=100)  # noticeperiod
+
     posted_by = models.ForeignKey(Employer, to_field='code', on_delete=models.CASCADE)
 
     def __str__(self):
-        return f"{self.job_role} at {self.company_name}"
+        return f"{self.job_title} at {self.company_name}"
+
 
 
 # Class Model
@@ -175,3 +231,23 @@ class Class(models.Model):
 
     def __str__(self):
         return self.class_name
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+@receiver(post_save, sender=Employer)
+def set_employer_code(sender, instance, created, **kwargs):
+    if created and not instance.code:
+        instance.code = f'AJC{instance.id}'
+        instance.save()
+
+@receiver(post_save, sender=Employee)
+def set_employee_code(sender, instance, created, **kwargs):
+    if created and not instance.code:
+        instance.code = f'AJE{instance.id}'
+        instance.save()
+
+@receiver(post_save, sender=Job)
+def set_job_code(sender, instance, created, **kwargs):
+    if created and not instance.code:
+        instance.code = f'AJ{instance.id}'
+        instance.save()

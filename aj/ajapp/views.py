@@ -122,6 +122,8 @@ class EmployeeSignupView(generics.CreateAPIView):
             html_message=message,
         )
 # views.py (continuation)
+
+
 class VerifyEmployeeLinkView(generics.GenericAPIView):
     def get(self, request, token):
         try:
@@ -145,79 +147,7 @@ from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
 from .models import Employer, Employee  # Import both models
 from .serializers import EmployerSerializer, EmployeeSerializer  # Import your serializers
-
 """class LoginView(generics.GenericAPIView):
-    def post(self, request):
-        email = request.data.get('email')
-        password = request.data.get('password')
-
-        # Attempt to authenticate as Employer
-        employer = authenticate(request, email=email, password=password)
-
-        if employer is not None:
-            if not employer.is_active:
-                return Response({"error": "Employer account is not active."}, status=status.HTTP_403_FORBIDDEN)
-            is_employer = True
-            employer_details = {
-                "company_name": employer.company_name,
-                "company_contact": employer.company_contact,
-                "email": employer.email,
-                "company_size": employer.company_size,
-                "head_first_name": employer.head_first_name,
-                "head_last_name": employer.head_last_name,
-                "head_email": employer.head_email,
-                "head_contact": employer.head_contact,
-                "is_active": employer.is_active,
-                "token_created_at": employer.token_created_at,
-                "verification_token": str(employer.verification_token),  # Convert UUID to string
-                "job_role": employer.job_role,
-                "id": employer.code,  # Use id instead of code
-            }
-            refresh = RefreshToken.for_user(employer)
-            return Response({
-                "refresh": str(refresh),
-                "access": str(refresh.access_token),
-                "is_employer": is_employer,
-                "employer_details": employer_details,
-            }, status=status.HTTP_200_OK)
-
-        # Attempt to authenticate as Employee if Employer authentication fails
-        try:
-            employee = Employee.objects.get(email=email)
-        except Employee.DoesNotExist:
-            return Response({"error": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
-
-        # Check password for Employee
-        if not employee.check_password(password):
-            return Response({"error": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
-
-        # Check if employee is active
-        if not employee.is_active:
-            return Response({"error": "Employee account is not active."}, status=status.HTTP_403_FORBIDDEN)
-
-        employee_details = {
-            "first_name": employee.first_name,
-            "last_name": employee.last_name,
-            "email": employee.email,
-            "mobile_number": employee.mobile_number,
-            "country": employee.country,
-            "state": employee.state,
-            "address": employee.address,
-            "is_active": employee.is_active,
-            "verification_token": str(employee.verification_token),  # Convert UUID to string
-            "job_role": employee.job_role,
-            "id": employee.code,  # Use id instead of code
-        }
-
-        # Generate tokens for Employee users
-        refresh = RefreshToken.for_user(employee)
-        return Response({
-            "refresh": str(refresh),
-            "access": str(refresh.access_token),
-            "is_employee": True,
-            "employee_details": employee_details,
-        }, status=status.HTTP_200_OK)"""
-class LoginView(generics.GenericAPIView):
     def post(self, request):
         email = request.data.get('email')
         password = request.data.get('password')
@@ -280,7 +210,111 @@ class LoginView(generics.GenericAPIView):
             "refresh": str(refresh),
             "access": str(refresh.access_token),
             "user": details
+        }, status=status.HTTP_200_OK)"""
+from rest_framework import generics, status
+from rest_framework.response import Response
+from django.contrib.auth import authenticate
+from rest_framework_simplejwt.tokens import RefreshToken
+from .models import Employer, Employee  # Import your models
+
+class LoginView(generics.GenericAPIView):
+    def post(self, request):
+        email = request.data.get('email')
+        password = request.data.get('password')
+
+        # First, try to authenticate as an Employer
+        employer = Employer.objects.filter(email=email).first()
+        if employer and employer.check_password(password):  # Validate password for Employer
+            if not employer.is_active:
+                return Response({"error": "Employer account is not active."}, status=status.HTTP_403_FORBIDDEN)
+            return self.generate_token_and_response(employer, is_employer=True)
+
+        # If Employer authentication fails, try to authenticate as an Employee
+        employee = Employee.objects.filter(email=email).first()
+        if employee and employee.check_password(password):  # Validate password for Employee
+            if not employee.is_active:
+                return Response({"error": "Employee account is not active."}, status=status.HTTP_403_FORBIDDEN)
+            return self.generate_token_and_response(employee, is_employer=False)
+
+        # If both authentication attempts fail
+        return Response({"error": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    def generate_token_and_response(self, user, is_employer):
+        details = {
+            "email": user.email,
+            "is_active": user.is_active,
+        }
+
+        if is_employer:
+            details.update({
+                "id": user.code,
+                "company_name": user.company_name,
+                "company_contact": user.company_contact,
+                "company_size": user.company_size,
+                "company_website": user.company_website,
+                "industry": user.industry,
+                "location": user.location,
+                "size_of_company": user.size_of_company,
+                "fblink": user.fblink,
+                "instalink": user.instalink,
+                "linkedinlink": user.linkedinlink,
+                "xlink": user.xlink,
+                "company_logo": '/api' + user.company_logo.url if user.company_logo else None,
+                "gst_file": '/api' + user.gst_file.url if user.gst_file else None,
+                "pan": '/api' + user.pan.url if user.pan else None,
+                "registration_certificate": '/api' + user.registration_certificate.url if user.registration_certificate else None,
+                "head_first_name": user.head_first_name,
+                "head_last_name": user.head_last_name,
+                "head_email": user.head_email,
+                "head_contact": user.head_contact,
+                "head_designation": user.head_designation,
+                "job_role": user.job_role,
+                "last_login": user.last_login,
+            })
+        else:
+            details.update({
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "mobile_number": user.mobile_number,
+                "country": user.country,
+                "state": user.state,
+                "address": user.address,
+                "college": user.college,
+                "degree": user.degree,
+                "field_of_study": user.field_of_study,
+                "startdate": user.startdate,
+                "enddate": user.enddate,
+                "grade": user.grade,
+                "activities": user.activities,
+                "education_description": user.education_description,
+                "jobrole": user.jobrole,
+                "employment_type": user.employment_type,
+                "companyname": user.companyname,
+                "job_startdate": user.job_startdate,
+                "job_enddate": user.job_enddate,
+                "location": user.location,
+                "location_type": user.location_type,
+                "work_description": user.work_description,
+                "skills": user.skills,
+                "projecttitle": user.projecttitle,
+                "projectstatus": user.projectstatus,
+                "details_of_project": user.details_of_project,
+                "disability": user.disability,
+                "disability_percentage": user.disability_percentage,
+                "disability_certificate": '/api' + user.disability_certificate.url if user.disability_certificate else None,
+                "availability_of_work": user.availability_of_work,
+                "languages_known": user.languages_known,
+                "willing_to_relocate": user.willing_to_relocate,
+                "last_login": user.last_login,  # Include last login time if available
+            })
+
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            "refresh": str(refresh),
+            "access": str(refresh.access_token),
+            "user": details
         }, status=status.HTTP_200_OK)
+
 class JobCreateView(generics.CreateAPIView):
     queryset = Job.objects.all()
     serializer_class = JobSerializer
