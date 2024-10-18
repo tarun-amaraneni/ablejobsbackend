@@ -38,7 +38,7 @@ class EmployerSerializer(serializers.ModelSerializer):
             'location', 'size_of_company', 'fblink', 'instalink', 'linkedinlink', 'xlink',
             'company_logo', 'gst_file', 'pan', 'registration_certificate',
             'head_first_name', 'head_last_name', 'head_email', 'head_contact', 'head_designation',
-            'password'  # Add password to fields
+            'password'  ,"company_size"# Add password to fields
         ]
 
     def create(self, validated_data):
@@ -48,7 +48,7 @@ class EmployerSerializer(serializers.ModelSerializer):
         employer.save()  # Save the instance
         return employer
 
-class EmployeeSerializer(serializers.ModelSerializer):
+"""class EmployeeSerializer(serializers.ModelSerializer):
     class Meta:
         model = Employee
         fields = ['first_name', 'last_name', 'email', 'mobile_number', 'country', 'state', 'password', 'address', 'is_active','verification_token',]
@@ -63,7 +63,30 @@ class EmployeeSerializer(serializers.ModelSerializer):
         validated_data['password'] = make_password(validated_data['password'])
         employee = Employee(**validated_data)
         employee.save()
-        return employee
+        return employee"""
+class EmployeeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Employee
+        fields = [
+            'first_name', 'last_name', 'email', 'mobile_number', 'country', 'state', 'password', 'address',
+            'college', 'degree', 'field_of_study', 'startdate', 'enddate', 'grade', 'activities', 'education_description',
+            'jobrole', 'employment_type', 'companyname', 'job_startdate', 'job_enddate', 'location', 'location_type', 'work_description',
+            'skills', 'projecttitle', 'projectstatus', 'details_of_project',
+            'disability', 'disability_percentage', 'disability_certificate',
+            'availability_of_work', 'languages_known', 'willing_to_relocate',
+            'is_active', 'verification_token'
+        ]
+        extra_kwargs = {
+            'verification_token': {'read_only': True},
+            'is_active': {'read_only': True},
+            'password': {'write_only': True},  # Ensures password is not readable
+        }
+
+    def create(self, validated_data):
+        # Password hashing
+        validated_data['password'] = make_password(validated_data['password'])
+        return super().create(validated_data)
+
 from django.contrib.auth.hashers import make_password
 from rest_framework import serializers
 
