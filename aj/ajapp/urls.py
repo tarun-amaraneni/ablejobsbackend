@@ -22,6 +22,11 @@ urlpatterns = [
     path('jobs/', GetJobsView.as_view(), name='get_jobs'),
     path('jobs/delete/<str:code>/', DeleteJobView.as_view(), name='delete_job'),
     path('jobs/edit/<str:code>/', EditJobView.as_view(), name='edit_job'),
+    path('trainer_signup/', TrainerSignupView.as_view(), name='trainer_signup'),
+    path('volunteer_signup/', VolunteerSignupView.as_view(), name='volunteer_signup'),
+    path('verify/trainer/<uuid:token>/', VerifyTrainerLinkView.as_view(), name='verify_trainer_link'),
+    path('verify/volunteer/<uuid:token>/', VerifyVolunteerLinkView.as_view(), name='verify_volunteer_link'),
+
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

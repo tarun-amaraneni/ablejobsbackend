@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import Employer
 from rest_framework import serializers
-from .models import Employee
+from .models import *
 
 from django.contrib.auth.hashers import make_password
 """class EmployerSerializer(serializers.ModelSerializer):
@@ -35,7 +35,7 @@ class EmployerSerializer(serializers.ModelSerializer):
         model = Employer
         fields = [
             'company_name', 'company_contact', 'email', 'company_website', 'industry', 
-            'location', 'size_of_company', 'fblink', 'instalink', 'linkedinlink', 'xlink',
+            'location', 'fblink', 'instalink', 'linkedinlink', 'xlink',
             'company_logo', 'gst_file', 'pan', 'registration_certificate',
             'head_first_name', 'head_last_name', 'head_email', 'head_contact', 'head_designation',
             'password'  ,"company_size"# Add password to fields
@@ -72,7 +72,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
             'college', 'degree', 'field_of_study', 'startdate', 'enddate', 'grade', 'activities', 'education_description',
             'jobrole', 'employment_type', 'companyname', 'job_startdate', 'job_enddate', 'location', 'location_type', 'work_description',
             'skills', 'projecttitle', 'projectstatus', 'details_of_project',
-            'disability', 'disability_percentage', 'disability_certificate',
+            'disability',  'disability_certificate',
             'availability_of_work', 'languages_known', 'willing_to_relocate',
             'is_active', 'verification_token'
         ]
@@ -129,3 +129,55 @@ from .serializers import JobSerializer
 class GetJobsView(generics.ListAPIView):
     queryset = Job.objects.all()  # Define the queryset
     serializer_class = JobSerializer
+# serializers.py
+
+from rest_framework import serializers
+from django.contrib.auth.hashers import make_password
+from .models import Trainer
+
+class TrainerSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = Trainer
+        fields = [
+            'first_name', 'last_name', 'email', 'mobile_number', 
+            'location_type', 'address', 'job_title', 'job_startdate', 
+            'job_enddate', 'job_location', 'company_name', 
+            'willing_to_relocate', 'startdate', 'enddate', 'grade', 
+            'languages_known', 'field_of_study', 'qualification', 
+            'availability_of_work', 'experience', 'disability_related', 
+            'work_description', 'education_description', 'skills', 
+            'aadhaar_card', 'pan_card', 'resume', 'password'
+        ]
+
+    def create(self, validated_data):
+        password = validated_data.pop('password')
+        validated_data['password'] = make_password(password)
+        trainer = Trainer(**validated_data)
+        trainer.save()
+        return trainer
+
+from rest_framework import serializers
+from django.contrib.auth.hashers import make_password
+from .models import Volunteer
+
+class VolunteerSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = Volunteer
+        fields = [
+            'first_name', 'last_name', 'email', 'mobile_number', 
+            'state', 'address', 'no_of_hours', 'purpose', 
+            'company_name', 'job_title', 'disability_related', 
+            'skills', 'availability_of_work', 'aadhaar_card', 
+            'pan_card', 'resume', 'password'
+        ]
+
+    def create(self, validated_data):
+        password = validated_data.pop('password')
+        validated_data['password'] = make_password(password)
+        volunteer = Volunteer(**validated_data)
+        volunteer.save()
+        return volunteer
