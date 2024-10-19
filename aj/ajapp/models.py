@@ -76,7 +76,6 @@ class Employer(AbstractBaseUser, PermissionsMixin):
     company_website = models.URLField(max_length=255, blank=True)
     industry = models.CharField(max_length=255, blank=True)
     location = models.CharField(max_length=255, blank=True)
-    size_of_company = models.CharField(max_length=255, blank=True)
     fblink = models.URLField(max_length=255, blank=True)
     instalink = models.URLField(max_length=255, blank=True)
     linkedinlink = models.URLField(max_length=255, blank=True)
@@ -121,7 +120,7 @@ class Employee(AbstractBaseUser, PermissionsMixin):
     country = models.CharField(max_length=100)
     state = models.CharField(max_length=100)
     address = models.TextField()
-
+    code = models.CharField(max_length=10, unique=True, blank=True)
     # Educational Information
     college = models.CharField(max_length=255, blank=True, null=True)
     degree = models.CharField(max_length=255, blank=True, null=True)
@@ -152,7 +151,7 @@ class Employee(AbstractBaseUser, PermissionsMixin):
 
     # Disability Information
     disability = models.CharField(max_length=255, blank=True, null=True)
-    disability_percentage = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
+   
     disability_certificate = models.FileField(upload_to='disability_certificates/', blank=True, null=True)
 
     # Work Availability
@@ -184,6 +183,111 @@ class Employee(AbstractBaseUser, PermissionsMixin):
         related_name='employee_user_permissions',
         blank=True,
         help_text='Specific permissions for this user.'
+    )
+
+    objects = CustomUserManager()
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+
+# models.py
+class Trainer(AbstractBaseUser, PermissionsMixin):
+    
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    email = models.EmailField(unique=True)
+    mobile_number = models.CharField(max_length=15)
+    location_type = models.CharField(max_length=100, blank=True, null=True)
+    address = models.TextField()
+    job_title = models.CharField(max_length=255) 
+    job_startdate = models.DateField(blank=True, null=True)
+    job_enddate = models.DateField(blank=True, null=True)
+    job_location = models.CharField(max_length=255) 
+    company_name = models.CharField(max_length=255)
+    willing_to_relocate = models.BooleanField(default=False)
+    startdate = models.DateField(blank=True, null=True)
+    enddate = models.DateField(blank=True, null=True)
+    grade = models.CharField(max_length=10, blank=True, null=True)
+    languages_known = models.CharField(max_length=255, blank=True, null=True)
+    field_of_study = models.CharField(max_length=255, blank=True, null=True)
+    qualification = models.CharField(max_length=255, blank=True, null=True)
+    availability_of_work = models.CharField(max_length=255, blank=True, null=True)
+    experience = models.TextField(blank=True, null=True)
+    disability_related = models.CharField(max_length=100)
+    work_description = models.TextField(max_length=1000, blank=True, null=True)
+    education_description = models.TextField(max_length=1000, blank=True, null=True)
+    skills = models.TextField(blank=True, null=True)
+    verification_token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    token_created_at = models.DateTimeField(auto_now_add=True)
+    code = models.CharField(max_length=10, unique=True, blank=True)
+    # File uploads
+    aadhaar_card = models.FileField(upload_to='documents/aadhaar/', blank=True, null=True)
+    pan_card = models.FileField(upload_to='documents/pan/', blank=True, null=True)
+    resume = models.FileField(upload_to='documents/resumes/', blank=True, null=True)
+
+    is_active = models.BooleanField(default=False)
+    is_staff = models.BooleanField(default=False)
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['first_name', 'last_name']
+
+    groups = models.ManyToManyField(
+        'auth.Group',
+        related_name='trainer_user_set',
+        blank=True,
+    )
+    user_permissions = models.ManyToManyField(
+        'auth.Permission',
+        related_name='trainer_user_permissions',
+        blank=True,
+    )
+
+    objects = CustomUserManager()
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+
+# models.py (continuation)
+
+class Volunteer(AbstractBaseUser, PermissionsMixin):
+    email = models.EmailField(unique=True)
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    qualification = models.CharField(max_length=255, blank=True, null=True)
+    languages_known = models.CharField(max_length=255, blank=True, null=True)
+    mobile_number = models.CharField(max_length=15)
+    state = models.CharField(max_length=100)
+    address = models.TextField()
+    no_of_hours= models.CharField(max_length=100)
+    purpose = models.TextField(max_length=1000, blank=True, null=True)
+    company_name = models.CharField(max_length=255)
+    job_title = models.CharField(max_length=255) 
+    disability_related = models.CharField(max_length=100)
+    skills = models.TextField(blank=True, null=True)
+    availability_of_work = models.CharField(max_length=255, blank=True, null=True)
+    verification_token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    token_created_at = models.DateTimeField(auto_now_add=True)
+    code = models.CharField(max_length=10, unique=True, blank=True)
+    # File uploads
+    aadhaar_card = models.FileField(upload_to='documents/aadhaar/', blank=True, null=True)
+    pan_card = models.FileField(upload_to='documents/pan/', blank=True, null=True)
+    resume = models.FileField(upload_to='documents/resumes/', blank=True, null=True)
+
+    is_active = models.BooleanField(default=False)
+    is_staff = models.BooleanField(default=False)
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['first_name', 'last_name']
+
+    groups = models.ManyToManyField(
+        'auth.Group',
+        related_name='volunteer_user_set',
+        blank=True,
+    )
+    user_permissions = models.ManyToManyField(
+        'auth.Permission',
+        related_name='volunteer_user_permissions',
+        blank=True,
     )
 
     objects = CustomUserManager()
@@ -250,4 +354,19 @@ def set_employee_code(sender, instance, created, **kwargs):
 def set_job_code(sender, instance, created, **kwargs):
     if created and not instance.code:
         instance.code = f'AJ{instance.id}'
+        instance.save()
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from .models import Trainer, Volunteer
+
+@receiver(post_save, sender=Trainer)
+def set_trainer_code(sender, instance, created, **kwargs):
+    if created and not instance.code:
+        instance.code = f'AJT{instance.id}'
+        instance.save()
+
+@receiver(post_save, sender=Volunteer)
+def set_volunteer_code(sender, instance, created, **kwargs):
+    if created and not instance.code:
+        instance.code = f'AJV{instance.id}'
         instance.save()
