@@ -266,8 +266,8 @@ class Employee(AbstractBaseUser, PermissionsMixin):
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
 
-class JobExperience(models.Model):
-    employee = models.ForeignKey('Employee', related_name='job_experiences', on_delete=models.CASCADE)
+"""class JobExperience(models.Model):
+    employee = models.ForeignKey('Employee', related_name='job_experiences', to_field='code', on_delete=models.CASCADE)
     job_role = models.CharField(max_length=255)
     employment_type = models.CharField(max_length=100, blank=True, null=True)
     company_name = models.CharField(max_length=255, blank=True, null=True)
@@ -281,9 +281,26 @@ class JobExperience(models.Model):
         if not employee:
             raise ValueError("Employee with this code does not exist.")
         self.employee_code = employee.code  # Optional: you can keep it for reference
+        super().save(*args, **kwargs)"""
+class JobExperience(models.Model):
+    employee = models.ForeignKey('Employee', related_name='job_experiences', to_field='code', on_delete=models.CASCADE)
+    job_role = models.CharField(max_length=255)
+    employment_type = models.CharField(max_length=100, blank=True, null=True)
+    company_name = models.CharField(max_length=255, blank=True, null=True)
+    start_date = models.DateField(blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
+    location = models.CharField(max_length=255, blank=True, null=True)
+    location_type = models.CharField(max_length=100, blank=True, null=True)
+    work_description = models.TextField(blank=True, null=True)
+
+    def save(self, *args, **kwargs):
+        if not self.employee:
+            raise ValueError("Employee must be assigned before saving the JobExperience.")
+        # No need to check for employee code here since the ForeignKey already validates the relationship
         super().save(*args, **kwargs)
+
 class Education(models.Model):
-    employee = models.ForeignKey('Employee', related_name='educations', on_delete=models.CASCADE)
+    employee = models.ForeignKey('Employee', related_name='educations', to_field='code', on_delete=models.CASCADE)
     degree_level = models.CharField(max_length=100)
     college = models.CharField(max_length=255, blank=True, null=True)
     field_of_study = models.CharField(max_length=255, blank=True, null=True)
@@ -292,13 +309,12 @@ class Education(models.Model):
     percentage = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
     description = models.TextField(blank=True, null=True)
     def save(self, *args, **kwargs):
-        employee = Employee.objects.filter(code=self.employee_code).first()
-        if not employee:
-            raise ValueError("Employee with this code does not exist.")
-        self.employee_code = employee.code  # Optional: you can keep it for reference
+        if not self.employee:
+            raise ValueError("Employee must be assigned before saving the JobExperience.")
+        # No need to check for employee code here since the ForeignKey already validates the relationship
         super().save(*args, **kwargs)
 class Project(models.Model):
-    employee = models.ForeignKey('Employee', related_name='projects', on_delete=models.CASCADE)
+    employee = models.ForeignKey('Employee', related_name='projects', to_field='code', on_delete=models.CASCADE)
     project_title = models.CharField(max_length=255, blank=True, null=True)
     project_status = models.CharField(max_length=100, blank=True, null=True)
     project_description = models.TextField(blank=True, null=True)
