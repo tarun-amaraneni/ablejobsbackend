@@ -93,7 +93,7 @@ class VerifyEmployerLinkView(generics.GenericAPIView):
 # views.py
 
 
-class EmployeeSignupView(generics.CreateAPIView):
+"""class EmployeeSignupView(generics.CreateAPIView):
     queryset = Employee.objects.all()
     serializer_class = EmployeeSerializer
 
@@ -139,9 +139,58 @@ class EmployeeSignupView(generics.CreateAPIView):
             [email],
             fail_silently=False,
             html_message=message,
-        )
+        )"""
 # views.py (continuation)
 
+class EmployeeSignupView(generics.CreateAPIView):
+    queryset = Employee.objects.all()
+    serializer_class = EmployeeSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        try:
+            check_email_exists(serializer.validated_data['email'])
+        except ValidationError as e:
+             raise exceptions.ValidationError({"email": str(e)})
+        
+        # Save the employee
+        employee = serializer.save()
+
+        # Generate the verification link
+        verification_link = self.generate_verification_link(employee)
+
+        # Send the verification email
+        self.send_verification_email(employee.email, verification_link)
+        
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def generate_verification_link(self, employee):
+        token = employee.verification_token
+        return self.request.build_absolute_uri(reverse('verify_employee_link', args=[token]))
+
+    def send_verification_email(self, email, link):
+        message = f'''
+        <html>
+            <body>
+                <h2>Verify Your Email</h2>
+                <p>Click the button below to verify your email address:</p>
+                <a href="{link}" style="padding: 10px 15px; background-color: blue; color: white; text-decoration: none; border-radius: 5px;">
+                    Verify Email
+                </a>
+                <p>This link will expire in 30 minutes.</p>
+            </body>
+        </html>
+        '''
+        send_mail(
+            'Verify Your Email',
+            message,
+            'your_email@example.com',  # Replace with your sender email
+            [email],
+            fail_silently=False,
+            html_message=message,
+        )
 
 class VerifyEmployeeLinkView(generics.GenericAPIView):
     def get(self, request, token):
@@ -634,3 +683,54 @@ class EditJobView(generics.UpdateAPIView):
         self.perform_update(serializer)
 
         return Response(serializer.data, status=status.HTTP_200_OK)
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework import generics, status
+from rest_framework.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404
+
+class GetEmployerPostedJobsView(generics.ListAPIView):
+    serializer_class = JobSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        # Get the logged-in user from the request
+        user = self.request.user
+
+        # Ensure the user is linked to an Employer
+        employer = get_object_or_404(Employer, email=user.email)
+
+        # Filter jobs where the employer's code matches the `posted_by` field in Job
+        return Job.objects.filter(posted_by__code=employer.code)
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        
+        if not queryset.exists():
+            return Response({"detail": "No jobs found for this employer."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Serialize and return the job data
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from .models import Job
+
+class DeactivateJobView(generics.UpdateAPIView):
+    queryset = Job.objects.all()
+    permission_classes = [permissions.IsAuthenticated]
+    lookup_field = 'code'  # Use 'code' as the lookup field
+
+    def update(self, request, *args, **kwargs):
+        job_code = kwargs.get('code')
+
+        try:
+            job = self.get_object()  # Fetch the job using 'code'
+        except Job.DoesNotExist:
+            return Response({'error': f'Job with code {job_code} not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Deactivate the job by setting activation_status to False
+        job.activation_status = False
+        job.save()
+
+        return Response({'detail': 'Job deactivated successfully.'}, status=status.HTTP_200_OK)
