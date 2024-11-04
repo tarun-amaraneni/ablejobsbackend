@@ -19,44 +19,7 @@ class CustomUserManager(BaseUserManager):
         return self.create_user(email, password, **extra_fields)
 
 
-# Employer Model
-"""class Employer(AbstractBaseUser, PermissionsMixin):
-    email = models.EmailField(unique=True)
-    company_name = models.CharField(max_length=255)
-    company_contact = models.CharField(max_length=10)
-    code = models.CharField(max_length=10, unique=True, blank=True)
-    company_size = models.CharField(max_length=255)
-    head_first_name = models.CharField(max_length=255)
-    head_last_name = models.CharField(max_length=255)
-    head_email = models.EmailField(unique=True)
-    head_contact = models.CharField(max_length=10)
-    job_role = models.CharField(max_length=255, default='Employer')
-    is_active = models.BooleanField(default=False)
-    is_staff = models.BooleanField(default=False)
-    verification_token = models.UUIDField(default=uuid.uuid4, editable=False)
-    token_created_at = models.DateTimeField(auto_now_add=True)
 
-    USERNAME_FIELD = 'email'  # Setting the unique identifier as email
-    REQUIRED_FIELDS = ['company_name']
-
-    # Custom related_name to avoid clashes
-    groups = models.ManyToManyField(
-        'auth.Group',
-        related_name='employer_user_set',
-        blank=True,
-        help_text='The groups this user belongs to.'
-    )
-    user_permissions = models.ManyToManyField(
-        'auth.Permission',
-        related_name='employer_user_permissions',
-        blank=True,
-        help_text='Specific permissions for this user.'
-    )
-
-    objects = CustomUserManager()
-
-    def __str__(self):
-        return self.email"""
 # Updated Employer Model
 class Employer(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True)
@@ -111,7 +74,7 @@ class Employer(AbstractBaseUser, PermissionsMixin):
 
 # Employee Model
 
-class Employee(AbstractBaseUser, PermissionsMixin):
+"""class Employee(AbstractBaseUser, PermissionsMixin):
     # Existing fields
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
@@ -189,6 +152,158 @@ class Employee(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
+"""
+from django.db import models
+import uuid
+from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
+
+"""
+class JobExperience(models.Model):
+    employee_code = models.CharField(max_length=10)  # Use employee code for mapping
+    job_role = models.CharField(max_length=255)
+    employment_type = models.CharField(max_length=100, blank=True, null=True)
+    company_name = models.CharField(max_length=255, blank=True, null=True)
+    start_date = models.DateField(blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
+    location = models.CharField(max_length=255, blank=True, null=True)
+    location_type = models.CharField(max_length=100, blank=True, null=True)
+    work_description = models.TextField(blank=True, null=True)
+
+class Education(models.Model):
+    employee_code = models.CharField(max_length=10)  # Use employee code for mapping
+    degree_level = models.CharField(max_length=100)  # e.g., SSC, Intermediate, UG, PG, PhD
+    college = models.CharField(max_length=255, blank=True, null=True)
+    field_of_study = models.CharField(max_length=255, blank=True, null=True)
+    start_date = models.DateField(blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
+    percentage = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+
+class Employee(AbstractBaseUser, PermissionsMixin):
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    email = models.EmailField(unique=True)
+    mobile_number = models.CharField(max_length=15)
+    country = models.CharField(max_length=100)
+    state = models.CharField(max_length=100)
+    address = models.TextField()
+    projecttitle = models.CharField(max_length=255, blank=True, null=True)
+    projectstatus = models.CharField(max_length=100, blank=True, null=True)
+    details_of_project = models.TextField(blank=True, null=True)
+
+    code = models.CharField(max_length=10, unique=True, blank=True)  # Code field for mapping
+    skills = models.TextField(blank=True, null=True)
+    disability = models.CharField(max_length=255, blank=True, null=True)
+    disability_certificate = models.FileField(upload_to='disability_certificates/', blank=True, null=True)
+    availability_of_work = models.CharField(max_length=255, blank=True, null=True)
+    languages_known = models.CharField(max_length=255, blank=True, null=True)
+    willing_to_relocate = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=False)
+    is_staff = models.BooleanField(default=False)
+    verification_token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    token_created_at = models.DateTimeField(auto_now_add=True)
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['first_name', 'last_name']
+
+    groups = models.ManyToManyField(
+        'auth.Group',
+        related_name='employee_user_set',
+        blank=True,
+    )
+    user_permissions = models.ManyToManyField(
+        'auth.Permission',
+        related_name='employee_user_permissions',
+        blank=True,
+    )
+
+    objects = CustomUserManager()
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"""
+
+
+class Employee(AbstractBaseUser, PermissionsMixin):
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    email = models.EmailField(unique=True)
+    mobile_number = models.CharField(max_length=15)
+    country = models.CharField(max_length=100)
+    state = models.CharField(max_length=100)
+    address = models.TextField()
+    projecttitle = models.CharField(max_length=255, blank=True, null=True)
+    projectstatus = models.CharField(max_length=100, blank=True, null=True)
+    details_of_project = models.TextField(blank=True, null=True)
+
+    code = models.CharField(max_length=10, unique=True, blank=True)  # Code field for mapping
+    skills = models.TextField(blank=True, null=True)
+    disability = models.CharField(max_length=255, blank=True, null=True)
+    disability_certificate = models.FileField(upload_to='disability_certificates/', blank=True, null=True)
+    availability_of_work = models.CharField(max_length=255, blank=True, null=True)
+    languages_known = models.CharField(max_length=255, blank=True, null=True)
+    willing_to_relocate = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=False)
+    is_staff = models.BooleanField(default=False)
+    verification_token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    token_created_at = models.DateTimeField(auto_now_add=True)
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['first_name', 'last_name']
+
+    groups = models.ManyToManyField(
+        'auth.Group',
+        related_name='employee_user_set',
+        blank=True,
+    )
+    user_permissions = models.ManyToManyField(
+        'auth.Permission',
+        related_name='employee_user_permissions',
+        blank=True,
+    )
+
+    objects = CustomUserManager()
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+
+class JobExperience(models.Model):
+    employee = models.ForeignKey('Employee', related_name='job_experiences', on_delete=models.CASCADE)
+    job_role = models.CharField(max_length=255)
+    employment_type = models.CharField(max_length=100, blank=True, null=True)
+    company_name = models.CharField(max_length=255, blank=True, null=True)
+    start_date = models.DateField(blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
+    location = models.CharField(max_length=255, blank=True, null=True)
+    location_type = models.CharField(max_length=100, blank=True, null=True)
+    work_description = models.TextField(blank=True, null=True)
+    def save(self, *args, **kwargs):
+        employee = Employee.objects.filter(code=self.employee_code).first()
+        if not employee:
+            raise ValueError("Employee with this code does not exist.")
+        self.employee_code = employee.code  # Optional: you can keep it for reference
+        super().save(*args, **kwargs)
+class Education(models.Model):
+    employee = models.ForeignKey('Employee', related_name='educations', on_delete=models.CASCADE)
+    degree_level = models.CharField(max_length=100)
+    college = models.CharField(max_length=255, blank=True, null=True)
+    field_of_study = models.CharField(max_length=255, blank=True, null=True)
+    start_date = models.DateField(blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
+    percentage = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+    def save(self, *args, **kwargs):
+        employee = Employee.objects.filter(code=self.employee_code).first()
+        if not employee:
+            raise ValueError("Employee with this code does not exist.")
+        self.employee_code = employee.code  # Optional: you can keep it for reference
+        super().save(*args, **kwargs)
+class Project(models.Model):
+    employee = models.ForeignKey('Employee', related_name='projects', on_delete=models.CASCADE)
+    project_title = models.CharField(max_length=255, blank=True, null=True)
+    project_status = models.CharField(max_length=100, blank=True, null=True)
+    project_description = models.TextField(blank=True, null=True)
+    start_date = models.DateField(blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
 
 # models.py
 class Trainer(AbstractBaseUser, PermissionsMixin):
@@ -318,6 +433,7 @@ class Job(models.Model):
     company_website = models.URLField(null=True, blank=True)  # websiteof comapny
     number_of_positions = models.IntegerField()  # no of positions
     notice_period = models.CharField(max_length=100)  # noticeperiod
+    activation_status = models.BooleanField(default=True)
 
     posted_by = models.ForeignKey(Employer, to_field='code', on_delete=models.CASCADE)
 
