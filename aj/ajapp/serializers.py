@@ -172,11 +172,11 @@ class TrainerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Trainer
         fields = [
-            'first_name', 'last_name', 'email', 'mobile_number', 'location_type', 
-            'address', 'job_title', 'job_startdate', 'job_enddate', 'job_location', 
-            'company_name', 'willing_to_relocate', 'startdate', 'enddate', 'grade', 
-            'languages_known', 'field_of_study', 'qualification', 'availability_of_work', 
-            'experience', 'disability_related', 'work_description', 'education_description', 
+            'first_name', 'last_name', 'email', 'mobile_number', 
+            'address', 'state',
+            'willing_to_relocate',  
+            'languages_known', 'qualification', 'availability_of_work', 
+            'experience', 
             'skills', 'aadhaar_card', 'pan_card', 'resume', 'password'
         ]
 
@@ -194,8 +194,7 @@ class VolunteerSerializer(serializers.ModelSerializer):
         model = Volunteer
         fields = [
             'first_name', 'last_name', 'email', 'mobile_number', 'state', 
-            'address', 'no_of_hours', 'purpose', 'company_name', 'job_title', 
-            'disability_related', 'skills', 'availability_of_work', 'aadhaar_card', 
+            'address', 'no_of_hours', 'purpose', 'availability_of_work', 'aadhaar_card', 
             'pan_card', 'resume', 'password'
         ]
 
