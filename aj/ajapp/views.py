@@ -342,6 +342,11 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from .models import Employer, Employee, Trainer, Volunteer  # Import your models
 
+from rest_framework import generics, status
+from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import RefreshToken
+from .models import Employee, Employer, Trainer, Volunteer
+
 class LoginView(generics.GenericAPIView):
     def post(self, request):
         email = request.data.get('email')
@@ -373,12 +378,12 @@ class LoginView(generics.GenericAPIView):
         if volunteer and volunteer.check_password(password):  # Validate password for Volunteer
             if not volunteer.is_active:
                 return Response({"error": "Volunteer account is not active."}, status=status.HTTP_403_FORBIDDEN)
-            return self.generate_token_and_response(volunteer, is_trainer=False)
+            return self.generate_token_and_response(volunteer, is_volunteer=True)
 
         # If all authentication attempts fail
         return Response({"error": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
 
-    def generate_token_and_response(self, user, is_employer=False, is_employee=False, is_trainer=False):
+    def generate_token_and_response(self, user, is_employer=False, is_employee=False, is_trainer=False, is_volunteer=False):
         details = {
             "email": user.email,
             "is_active": user.is_active,
@@ -417,64 +422,68 @@ class LoginView(generics.GenericAPIView):
                 "country": user.country,
                 "state": user.state,
                 "address": user.address,
-                "college": user.college,
-                "degree": user.degree,
-                "field_of_study": user.field_of_study,
-                "startdate": user.startdate,
-                "enddate": user.enddate,
-                "grade": user.grade,
-                "activities": user.activities,
-                "education_description": user.education_description,
-                "jobrole": user.jobrole,
-                "employment_type": user.employment_type,
-                "companyname": user.companyname,
-                "job_startdate": user.job_startdate,
-                "job_enddate": user.job_enddate,
-                "location": user.location,
-                "location_type": user.location_type,
-                "work_description": user.work_description,
                 "skills": user.skills,
-                "projecttitle": user.projecttitle,
-                "projectstatus": user.projectstatus,
-                "details_of_project": user.details_of_project,
                 "disability": user.disability,
                 "disability_certificate": '/api' + user.disability_certificate.url if user.disability_certificate else None,
                 "availability_of_work": user.availability_of_work,
                 "languages_known": user.languages_known,
                 "willing_to_relocate": user.willing_to_relocate,
-                "last_login": user.last_login,  # Include last login time if available
+                "last_login": user.last_login,
             })
+            # Optionally, include job experiences, educations, and projects
+            details['job_experiences'] = [{
+                "job_role": exp.job_role,
+                "employment_type": exp.employment_type,
+                "company_name": exp.company_name,
+                "start_date": exp.start_date,
+                "end_date": exp.end_date,
+                "location": exp.location,
+                "location_type": exp.location_type,
+                "work_description": exp.work_description,
+            } for exp in user.job_experiences.all()]
+
+            details['educations'] = [{
+                "degree_level": edu.degree_level,
+                "college": edu.college,
+                "field_of_study": edu.field_of_study,
+                "start_date": edu.start_date,
+                "end_date": edu.end_date,
+                "percentage": edu.percentage,
+                "description": edu.description,
+            } for edu in user.educations.all()]
+
+            details['projects'] = [{
+                "project_title": proj.project_title,
+                "project_status": proj.project_status,
+                "project_description": proj.project_description,
+                "start_date": proj.start_date,
+                "end_date": proj.end_date,
+            } for proj in user.projects.all()]
+
         elif is_trainer:
             details.update({
                 "first_name": user.first_name,
                 "last_name": user.last_name,
                 "mobile_number": user.mobile_number,
-                "location_type": user.location_type,
+               
                 "address": user.address,
-                "job_title": user.job_title,
-                "job_startdate": user.job_startdate,
-                "job_enddate": user.job_enddate,
-                "job_location": user.job_location,
-                "company_name": user.company_name,
+                
                 "willing_to_relocate": user.willing_to_relocate,
-                "startdate": user.startdate,
-                "enddate": user.enddate,
-                "grade": user.grade,
+                
                 "languages_known": user.languages_known,
-                "field_of_study": user.field_of_study,
+                
                 "qualification": user.qualification,
                 "availability_of_work": user.availability_of_work,
                 "experience": user.experience,
-                "disability_related": user.disability_related,
-                "work_description": user.work_description,
-                "education_description": user.education_description,
+                
+                
+                "training_subject": user.training_subject,
                 "skills": user.skills,
                 "verification_token": str(user.verification_token),
                 "code": user.code,
                 "last_login": user.last_login,
             })
-        else:
-            # Handle the Volunteer case
+        elif is_volunteer:
             details.update({
                 "first_name": user.first_name,
                 "last_name": user.last_name,
@@ -483,10 +492,7 @@ class LoginView(generics.GenericAPIView):
                 "address": user.address,
                 "no_of_hours": user.no_of_hours,
                 "purpose": user.purpose,
-                "company_name": user.company_name,
-                "job_title": user.job_title,
-                "disability_related": user.disability_related,
-                "skills": user.skills,
+               
                 "availability_of_work": user.availability_of_work,
                 "verification_token": str(user.verification_token),
                 "code": user.code,
