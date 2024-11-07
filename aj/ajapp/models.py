@@ -458,6 +458,26 @@ class Class(models.Model):
 
     def __str__(self):
         return self.class_name
+class JobApplication(models.Model):
+    job = models.ForeignKey(Job, to_field='code', on_delete=models.CASCADE)
+    employee = models.ForeignKey(Employee, to_field='code', on_delete=models.CASCADE)
+    applied_status = models.BooleanField(default=True)  # Set to True on application
+    shortlisted_status = models.BooleanField(default=False)
+    onboarded_status = models.BooleanField(default=False)
+    code = models.CharField(max_length=10, blank=True, null=True)  # New field for the application code
+    def __str__(self):
+        return f"Application for {self.job.job_title} by {self.employee.first_name} {self.employee.last_name}"
+from django.db import models
+
+class ResumeUpload(models.Model):
+    employee = models.ForeignKey('Employee', related_name='resumes', to_field='code', on_delete=models.CASCADE)
+    resume = models.FileField(upload_to='resumes/', blank=True, null=True)
+    video_resume = models.FileField(upload_to='video_resumes/', blank=True, null=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.employee.first_name} {self.employee.last_name} - Resume"
+
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
@@ -494,28 +514,9 @@ def set_volunteer_code(sender, instance, created, **kwargs):
         instance.code = f'AJV{instance.id}'
         instance.save()
 from django.db import models
-
-class JobApplication(models.Model):
-    job = models.ForeignKey(Job, to_field='code', on_delete=models.CASCADE)
-    employee = models.ForeignKey(Employee, to_field='code', on_delete=models.CASCADE)
-    applied_status = models.BooleanField(default=True)  # Set to True on application
-    shortlisted_status = models.BooleanField(default=False)
-    onboarded_status = models.BooleanField(default=False)
-
-    def __str__(self):
-        return f"Application for {self.job.job_title} by {self.employee.first_name} {self.employee.last_name}"
-from django.db import models
-
-
-
-
-
-
-class ResumeUpload(models.Model):
-    employee = models.ForeignKey('Employee', related_name='resumes', to_field='code', on_delete=models.CASCADE)
-    resume = models.FileField(upload_to='resumes/', blank=True, null=True)
-    video_resume = models.FileField(upload_to='video_resumes/', blank=True, null=True)
-    uploaded_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.employee.first_name} {self.employee.last_name} - Resume"
+@receiver(post_save, sender=JobApplication)
+def set_job_application_code(sender, instance, created, **kwargs):
+    if created and not instance.code:
+        # Assuming the job code is generated like 'AJ<id>'
+        instance.code = f'AJA{instance.id}'  # You can adjust this logic if needed
+        instance.save()

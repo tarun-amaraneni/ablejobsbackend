@@ -808,26 +808,7 @@ class AppliedCandidatesView(generics.ListAPIView):
         serializer = EmployeeSerializer(queryset, many=True)
         return Response(serializer.data)
 
-class ShortlistJobApplicationView(generics.UpdateAPIView):
-    queryset = JobApplication.objects.all()
-    permission_classes = [permissions.IsAuthenticated]
-    lookup_field = 'id'
 
-    def update(self, request, *args, **kwargs):
-        application = self.get_object()
-        application.shortlisted_status = True
-        application.save()
-        return Response({'detail': 'Application shortlisted successfully.'}, status=status.HTTP_200_OK)
-class OnboardJobApplicationView(generics.UpdateAPIView):
-    queryset = JobApplication.objects.all()
-    permission_classes = [permissions.IsAuthenticated]
-    lookup_field = 'id'
-
-    def update(self, request, *args, **kwargs):
-        application = self.get_object()
-        application.onboarded_status = True
-        application.save()
-        return Response({'detail': 'Application onboarded successfully.'}, status=status.HTTP_200_OK)
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
@@ -905,3 +886,99 @@ class ResumeUploadView(APIView):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+from rest_framework import generics, permissions
+from rest_framework.response import Response
+from .models import JobApplication, Job, Employee
+from .serializers import JobSerializer  # Assuming you have a JobSerializer to serialize Job details
+
+class AppliedJobsView(generics.ListAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = JobSerializer  # Serializer for the Job model
+
+    def get_queryset(self):
+        # Fetch the authenticated employee using the access token
+        try:
+            employee = Employee.objects.get(id=self.request.user.id)
+        except Employee.DoesNotExist:
+            return Job.objects.none()  # Return an empty queryset if the employee does not exist
+
+        # Filter JobApplications where applied_status is True and employee matches
+        applied_jobs = JobApplication.objects.filter(
+            employee=employee.code,  # using the employee's unique code
+            applied_status=True
+        ).values_list('job', flat=True)
+
+        # Retrieve and return the Job objects corresponding to these applications
+        return Job.objects.filter(code__in=applied_jobs)
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        if not queryset.exists():
+            return Response({"detail": "No applied jobs found."}, status=404)
+        
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
+from rest_framework import generics, permissions
+from rest_framework.response import Response
+from .models import JobApplication, Job, Employee
+from .serializers import JobSerializer  # Assuming you have a JobSerializer to serialize Job details
+
+class ShortlistedJobsView(generics.ListAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = JobSerializer  # Serializer for the Job model
+
+    def get_queryset(self):
+        # Fetch the authenticated employee using the access token
+        try:
+            employee = Employee.objects.get(id=self.request.user.id)
+        except Employee.DoesNotExist:
+            return Job.objects.none()  # Return an empty queryset if the employee does not exist
+
+        # Filter JobApplications where shortlisted_status is True and employee matches
+        shortlisted_jobs = JobApplication.objects.filter(
+            employee=employee.code,  # using the employee's unique code
+            shortlisted_status=True
+        ).values_list('job', flat=True)
+
+        # Retrieve and return the Job objects corresponding to these applications
+        return Job.objects.filter(code__in=shortlisted_jobs)
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        if not queryset.exists():
+            return Response({"detail": "No shortlisted jobs found."}, status=404)
+        
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
+from rest_framework import generics, permissions
+from rest_framework.response import Response
+from .models import JobApplication, Job, Employee
+from .serializers import JobSerializer  # Assuming you have a JobSerializer to serialize Job details
+
+class OnboardedJobsView(generics.ListAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = JobSerializer  # Serializer for the Job model
+
+    def get_queryset(self):
+        # Fetch the authenticated employee using the access token
+        try:
+            employee = Employee.objects.get(id=self.request.user.id)
+        except Employee.DoesNotExist:
+            return Job.objects.none()  # Return an empty queryset if the employee does not exist
+
+        # Filter JobApplications where onboarded_status is True and employee matches
+        onboarded_jobs = JobApplication.objects.filter(
+            employee=employee.code,  # using the employee's unique code
+            onboarded_status=True
+        ).values_list('job', flat=True)
+
+        # Retrieve and return the Job objects corresponding to these applications
+        return Job.objects.filter(code__in=onboarded_jobs)
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        if not queryset.exists():
+            return Response({"detail": "No onboarded jobs found."}, status=404)
+        
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
