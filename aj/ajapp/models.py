@@ -31,7 +31,7 @@ class Employer(AbstractBaseUser, PermissionsMixin):
     head_last_name = models.CharField(max_length=255)
     head_email = models.EmailField(unique=True)
     head_contact = models.CharField(max_length=10)
-    job_role = models.CharField(max_length=255, default='Employer')
+    user_role = models.CharField(max_length=255, default='Employer')
     is_active = models.BooleanField(default=False)
     is_staff = models.BooleanField(default=False)
     verification_token = models.UUIDField(default=uuid.uuid4, editable=False)
@@ -234,7 +234,7 @@ class Employee(AbstractBaseUser, PermissionsMixin):
     projecttitle = models.CharField(max_length=255, blank=True, null=True)
     projectstatus = models.CharField(max_length=100, blank=True, null=True)
     details_of_project = models.TextField(blank=True, null=True)
-
+    user_role = models.CharField(max_length=255, default='Employee')
     code = models.CharField(max_length=10, unique=True, blank=True)  # Code field for mapping
     skills = models.TextField(blank=True, null=True)
     disability = models.CharField(max_length=255, blank=True, null=True)
@@ -330,7 +330,7 @@ class Trainer(AbstractBaseUser, PermissionsMixin):
     mobile_number = models.CharField(max_length=15)
     state = models.CharField(max_length=100)
     address = models.TextField()
-    
+    user_role = models.CharField(max_length=255, default='Trainer')
     willing_to_relocate = models.BooleanField(default=False)
    
     languages_known = models.CharField(max_length=255, blank=True, null=True)
@@ -384,7 +384,7 @@ class Volunteer(AbstractBaseUser, PermissionsMixin):
     address = models.TextField()
     no_of_hours= models.CharField(max_length=100)
     purpose = models.TextField(max_length=1000, blank=True, null=True)
-    
+    user_role = models.CharField(max_length=255, default='Volunteer')
    
     availability_of_work = models.CharField(max_length=255, blank=True, null=True)
     verification_token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
@@ -493,3 +493,29 @@ def set_volunteer_code(sender, instance, created, **kwargs):
     if created and not instance.code:
         instance.code = f'AJV{instance.id}'
         instance.save()
+from django.db import models
+
+class JobApplication(models.Model):
+    job = models.ForeignKey(Job, to_field='code', on_delete=models.CASCADE)
+    employee = models.ForeignKey(Employee, to_field='code', on_delete=models.CASCADE)
+    applied_status = models.BooleanField(default=True)  # Set to True on application
+    shortlisted_status = models.BooleanField(default=False)
+    onboarded_status = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"Application for {self.job.job_title} by {self.employee.first_name} {self.employee.last_name}"
+from django.db import models
+
+
+
+
+
+
+class ResumeUpload(models.Model):
+    employee = models.ForeignKey('Employee', related_name='resumes', to_field='code', on_delete=models.CASCADE)
+    resume = models.FileField(upload_to='resumes/', blank=True, null=True)
+    video_resume = models.FileField(upload_to='video_resumes/', blank=True, null=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.employee.first_name} {self.employee.last_name} - Resume"
