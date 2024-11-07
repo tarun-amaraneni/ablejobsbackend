@@ -34,6 +34,17 @@ class JobExperienceSerializer(serializers.ModelSerializer):
             'job_role', 'employment_type', 'company_name',
             'start_date', 'end_date', 'location', 'location_type', 'work_description'
         ]
+        extra_kwargs = {
+            'job_role': {'required': False},
+            'employment_type': {'required': False},
+            'company_name': {'required': False},
+            'start_date': {'required': False},
+            'end_date': {'required': False},
+            'location': {'required': False},
+            'location_type': {'required': False},
+            'work_description': {'required': False},
+        }
+
 
 
 # Education Serializer
@@ -44,6 +55,16 @@ class EducationSerializer(serializers.ModelSerializer):
             'degree_level', 'college', 'field_of_study',
             'start_date', 'end_date', 'percentage', 'description'
         ]
+        extra_kwargs = {
+            'degree_level': {'required': False},
+            'college': {'required': False},
+            'field_of_study': {'required': False},
+            'start_date': {'required': False},
+            'end_date': {'required': False},
+            'percentage': {'required': False},
+            'description': {'required': False},
+        }
+
 
 
 # Project Serializer
@@ -54,6 +75,13 @@ class ProjectSerializer(serializers.ModelSerializer):
             'project_title', 'project_status',
             'project_description', 'start_date', 'end_date'
         ]
+        extra_kwargs = {
+            'project_title': {'required': False},
+            'project_status': {'required': False},
+            'project_description': {'required': False},
+            'start_date': {'required': False},
+            'end_date': {'required': False},
+        }
 
 
 # Employee Serializer with Nested JobExperience, Education, and Project serializers
@@ -202,3 +230,26 @@ class VolunteerSerializer(serializers.ModelSerializer):
         password = validated_data.pop('password')
         validated_data['password'] = make_password(password)
         return Volunteer.objects.create(**validated_data)
+from rest_framework import serializers
+from .models import JobApplication
+
+class JobApplicationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = JobApplication
+        fields = ['job', 'employee', 'applied_status', 'shortlisted_status', 'onboarded_status']
+        read_only_fields = ['shortlisted_status', 'onboarded_status']
+from rest_framework import serializers
+from .models import *
+
+from rest_framework import serializers
+
+
+
+class ResumeUploadSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ResumeUpload
+        fields = ['resume', 'video_resume']
+        extra_kwargs = {
+            'resume': {'required': False},  # Not required
+            'video_resume': {'required': False},  # Not required
+        }

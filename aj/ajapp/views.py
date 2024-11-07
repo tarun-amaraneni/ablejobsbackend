@@ -411,7 +411,7 @@ class LoginView(generics.GenericAPIView):
                 "head_email": user.head_email,
                 "head_contact": user.head_contact,
                 "head_designation": user.head_designation,
-                "job_role": user.job_role,
+                "user_role": user.user_role,
                 "last_login": user.last_login,
             })
         elif is_employee:
@@ -423,6 +423,7 @@ class LoginView(generics.GenericAPIView):
                 "state": user.state,
                 "address": user.address,
                 "skills": user.skills,
+                "user_role": user.user_role,
                 "disability": user.disability,
                 "disability_certificate": '/api' + user.disability_certificate.url if user.disability_certificate else None,
                 "availability_of_work": user.availability_of_work,
@@ -440,6 +441,7 @@ class LoginView(generics.GenericAPIView):
                 "location": exp.location,
                 "location_type": exp.location_type,
                 "work_description": exp.work_description,
+                
             } for exp in user.job_experiences.all()]
 
             details['educations'] = [{
@@ -465,7 +467,7 @@ class LoginView(generics.GenericAPIView):
                 "first_name": user.first_name,
                 "last_name": user.last_name,
                 "mobile_number": user.mobile_number,
-               
+                "user_role": user.user_role,
                 "address": user.address,
                 
                 "willing_to_relocate": user.willing_to_relocate,
@@ -740,3 +742,166 @@ class DeactivateJobView(generics.UpdateAPIView):
         job.save()
 
         return Response({'detail': 'Job deactivated successfully.'}, status=status.HTTP_200_OK)
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from django.shortcuts import get_object_or_404
+from .models import Job, JobApplication, Employee
+
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from django.shortcuts import get_object_or_404
+from .models import Job, JobApplication, Employee
+
+class ApplyJobView(generics.CreateAPIView):
+    serializer_class = JobApplicationSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        # Check if the authenticated user is in the Employee model
+        try:
+            employee = Employee.objects.get(id=request.user.id)
+        except Employee.DoesNotExist:
+            return Response(
+                {'detail': 'Only employees are allowed to apply for jobs.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        job_code = request.data.get('job_code')
+        job = get_object_or_404(Job, code=job_code)
+
+        # Create or retrieve the job application if it already exists
+        application, created = JobApplication.objects.get_or_create(
+            job=job,
+            employee=employee,
+            defaults={'applied_status': True}
+        )
+
+        if not created:
+            return Response({'detail': 'You have already applied for this job.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Serialize and return the application data
+        serializer = self.get_serializer(application)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from .models import JobApplication, Job
+from .serializers import EmployeeSerializer  # You need to create this serializer
+
+from rest_framework import generics
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from .models import JobApplication, Employee
+from .serializers import EmployeeSerializer
+
+class AppliedCandidatesView(generics.ListAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        job_code = self.kwargs['job_code']
+        return Employee.objects.filter(jobapplication__job__code=job_code)
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        if not queryset.exists():
+            return Response({"detail": "No candidates applied for this job."}, status=404)
+        
+        serializer = EmployeeSerializer(queryset, many=True)
+        return Response(serializer.data)
+
+class ShortlistJobApplicationView(generics.UpdateAPIView):
+    queryset = JobApplication.objects.all()
+    permission_classes = [permissions.IsAuthenticated]
+    lookup_field = 'id'
+
+    def update(self, request, *args, **kwargs):
+        application = self.get_object()
+        application.shortlisted_status = True
+        application.save()
+        return Response({'detail': 'Application shortlisted successfully.'}, status=status.HTTP_200_OK)
+class OnboardJobApplicationView(generics.UpdateAPIView):
+    queryset = JobApplication.objects.all()
+    permission_classes = [permissions.IsAuthenticated]
+    lookup_field = 'id'
+
+    def update(self, request, *args, **kwargs):
+        application = self.get_object()
+        application.onboarded_status = True
+        application.save()
+        return Response({'detail': 'Application onboarded successfully.'}, status=status.HTTP_200_OK)
+from rest_framework import generics
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
+
+import logging
+
+logger = logging.getLogger(__name__)
+
+from rest_framework import generics
+from rest_framework.exceptions import PermissionDenied
+from .models import Employee
+from .serializers import ResumeUploadSerializer
+import logging
+from rest_framework import generics
+from rest_framework.exceptions import PermissionDenied
+from .models import Employee
+from .serializers import ResumeUploadSerializer
+import logging
+
+logger = logging.getLogger(__name__)
+
+class ResumeUploadView(generics.CreateAPIView):
+    serializer_class = ResumeUploadSerializer
+
+    def post(self, request, *args, **kwargs):
+        # Check if the authenticated user is in the Employee model
+        try:
+            # Attempt to retrieve the employee using the user's email from the request
+            employee = Employee.objects.get(email=request.user.email)
+        except Employee.DoesNotExist:
+            logger.error("User is not an employee.")
+            raise PermissionDenied("Only employees can upload resumes.")
+
+        # If the employee exists, proceed with the resume upload
+        return super().post(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        # Save the uploaded resume with the associated employee
+        employee = Employee.objects.get(email=self.request.user.email)
+        serializer.save(employee=employee)
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from .models import ResumeUpload, Employee
+from .serializers import ResumeUploadSerializer  # Assuming you've created this serializer
+
+class ResumeUploadView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        # Get the user from the access token
+        user = request.user
+
+        # Find the Employee record based on the user's code
+        try:
+            employee = Employee.objects.get(code=user.code)
+        except Employee.DoesNotExist:
+            return Response(
+                {"detail": "Employee not found."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        # Prepare data for ResumeUpload
+        data = {
+            "employee": employee.code,  # Use the code as the identifier
+            "resume": request.FILES.get("resume"),
+            "video_resume": request.FILES.get("video_resume")
+        }
+
+        # Serialize and validate the data
+        serializer = ResumeUploadSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()  # Save the resume upload data
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
