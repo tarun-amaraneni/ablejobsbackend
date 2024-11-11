@@ -388,8 +388,9 @@ class LoginView(generics.GenericAPIView):
             "email": user.email,
             "is_active": user.is_active,
         }
-
+        
         if is_employer:
+            user_type = 'Employer'
             details.update({
                 "id": user.code,
                 "company_name": user.company_name,
@@ -415,6 +416,7 @@ class LoginView(generics.GenericAPIView):
                 "last_login": user.last_login,
             })
         elif is_employee:
+            user_type = 'Employee'
             details.update({
                 "first_name": user.first_name,
                 "last_name": user.last_name,
@@ -463,6 +465,7 @@ class LoginView(generics.GenericAPIView):
             } for proj in user.projects.all()]
 
         elif is_trainer:
+            user_type = 'Trainer'
             details.update({
                 "first_name": user.first_name,
                 "last_name": user.last_name,
@@ -486,6 +489,7 @@ class LoginView(generics.GenericAPIView):
                 "last_login": user.last_login,
             })
         elif is_volunteer:
+            user_type = 'Volunteer'
             details.update({
                 "first_name": user.first_name,
                 "last_name": user.last_name,
@@ -494,17 +498,22 @@ class LoginView(generics.GenericAPIView):
                 "address": user.address,
                 "no_of_hours": user.no_of_hours,
                 "purpose": user.purpose,
-               
+                "user_role": user.user_role,
                 "availability_of_work": user.availability_of_work,
                 "verification_token": str(user.verification_token),
                 "code": user.code,
                 "last_login": user.last_login,
             })
 
+        
         refresh = RefreshToken.for_user(user)
+        access_token = refresh.access_token
+        access_token['user_type'] = user_type
+        print(access_token['user_type'])
+        access_token['user_id'] = user.code
         return Response({
             "refresh": str(refresh),
-            "access": str(refresh.access_token),
+            "access": str(access_token),
             "user": details
         }, status=status.HTTP_200_OK)
 
@@ -752,14 +761,28 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from .models import Job, JobApplication, Employee
 
-class ApplyJobView(generics.CreateAPIView):
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from django.shortcuts import get_object_or_404
+from .models import Employee, Job, JobApplication
+from .serializers import JobApplicationSerializer
+import logging
+
+logger = logging.getLogger(__name__)
+
+"""class ApplyJobView(generics.CreateAPIView):
     serializer_class = JobApplicationSerializer
     permission_classes = [permissions.IsAuthenticated]
-
+    
     def post(self, request, *args, **kwargs):
+        # Log user information for debugging
+        logger.debug(f"Authenticated User: {request.user}, Email: {getattr(request.user, 'email', 'No email')}")
+        logger.debug(f"Authorization Header: {request.headers.get('Authorization')}")
+        logger.debug(f"Authenticated User: {request.user}, Is Authenticated: {request.user.is_authenticated}")
+
         # Check if the authenticated user is in the Employee model
         try:
-            employee = Employee.objects.get(id=request.user.id)
+            employee = Employee.objects.get(email=request.user.email)  # Use email for lookup
         except Employee.DoesNotExist:
             return Response(
                 {'detail': 'Only employees are allowed to apply for jobs.'},
@@ -781,7 +804,77 @@ class ApplyJobView(generics.CreateAPIView):
 
         # Serialize and return the application data
         serializer = self.get_serializer(application)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)"""
+import logging
+from rest_framework import generics, status
+from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import AccessToken
+from django.shortcuts import get_object_or_404
+from ajapp.models import Employee, Job, JobApplication
+from ajapp.serializers import JobApplicationSerializer
+
+logger = logging.getLogger(__name__)
+
+"""class ApplyJobView(generics.CreateAPIView):
+    serializer_class = JobApplicationSerializer
+
+    def post(self, request, *args, **kwargs):
+        # Extract token from the Authorization header
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return Response({'detail': 'Authentication credentials were not provided.'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        # Parse the token and check user type
+        token_str = auth_header.split(' ')[1]
+        try:
+            # Decode the token to get user information
+            token = AccessToken(token_str)
+            user_id = token.get('user_id')
+            user_type = token.get('user_type', None)
+            
+            # Check if the token user is of type Employee
+            if user_type != 'Employee':
+                return Response(
+                    {'detail': 'Only employees are allowed to apply for jobs.', 'code': 'user_not_found'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            # Verify the user exists in Employee model
+            try:
+                employee = Employee.objects.get(id=user_id)
+            except Employee.DoesNotExist:
+                return Response(
+                    {'detail': 'Employee not found.', 'code': 'user_not_found'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+        except Exception as e:
+            logger.error(f"Token validation error: {str(e)}")
+            return Response({'detail': 'Invalid token.'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        # Proceed with job application for verified Employee users
+        job_code = request.data.get('job_code')
+        if not job_code:
+            return Response({'detail': 'Job code is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Retrieve the job by code
+        job = get_object_or_404(Job, code=job_code)
+
+        # Create or retrieve the job application if it already exists
+        application, created = JobApplication.objects.get_or_create(
+            job=job,
+            employee=employee,
+            defaults={'applied_status': True}
+        )
+
+        if not created:
+            return Response({'detail': 'You have already applied for this job.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Serialize and return the application data
+        serializer = self.get_serializer(application)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+"""
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from .models import JobApplication, Job
@@ -830,13 +923,24 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
+from rest_framework import generics
+import logging
+
+logger = logging.getLogger(__name__)
+
 class ResumeUploadView(generics.CreateAPIView):
     serializer_class = ResumeUploadSerializer
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
-        # Check if the authenticated user is in the Employee model
+        # Debugging: Log request user details
+        logger.debug(f"User: {request.user}, Email: {getattr(request.user, 'email', 'No email')}")
+
+        # Ensure the authenticated user is in the Employee model
         try:
-            # Attempt to retrieve the employee using the user's email from the request
+            # Retrieve the employee using the user's email
             employee = Employee.objects.get(email=request.user.email)
         except Employee.DoesNotExist:
             logger.error("User is not an employee.")
@@ -849,6 +953,7 @@ class ResumeUploadView(generics.CreateAPIView):
         # Save the uploaded resume with the associated employee
         employee = Employee.objects.get(email=self.request.user.email)
         serializer.save(employee=employee)
+
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -891,22 +996,24 @@ from rest_framework.response import Response
 from .models import JobApplication, Job, Employee
 from .serializers import JobSerializer  # Assuming you have a JobSerializer to serialize Job details
 
+from rest_framework import permissions, generics
+from rest_framework.response import Response
+from ajapp.models import Job, JobApplication
+from ajapp.serializers import JobSerializer
+
 class AppliedJobsView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = JobSerializer  # Serializer for the Job model
 
     def get_queryset(self):
-        # Fetch the authenticated employee using the access token
-        try:
-            employee = Employee.objects.get(id=self.request.user.id)
-        except Employee.DoesNotExist:
-            return Job.objects.none()  # Return an empty queryset if the employee does not exist
+        # Fetch the authenticated employee's code directly
+        employee_code = self.request.user.code  # This should now be correctly populated by CustomJWTAuthentication
 
-        # Filter JobApplications where applied_status is True and employee matches
+        # Filter JobApplications by `employee__code`
         applied_jobs = JobApplication.objects.filter(
-            employee=employee.code,  # using the employee's unique code
+            employee__code=employee_code,  # using employee's code directly
             applied_status=True
-        ).values_list('job', flat=True)
+        ).values_list('job__code', flat=True)
 
         # Retrieve and return the Job objects corresponding to these applications
         return Job.objects.filter(code__in=applied_jobs)
@@ -915,9 +1022,10 @@ class AppliedJobsView(generics.ListAPIView):
         queryset = self.get_queryset()
         if not queryset.exists():
             return Response({"detail": "No applied jobs found."}, status=404)
-        
+
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
+
 from rest_framework import generics, permissions
 from rest_framework.response import Response
 from .models import JobApplication, Job, Employee
@@ -982,3 +1090,300 @@ class OnboardedJobsView(generics.ListAPIView):
         
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
+# ajapp/views.py
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from ajapp.authentication import CustomJWTAuthentication  # Import the custom authentication class
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework_simplejwt.exceptions import AuthenticationFailed
+
+class GetUserRoleView(APIView):
+    permission_classes = [IsAuthenticated]  # Ensure the user is authenticated
+    authentication_classes = [CustomJWTAuthentication]  # Use custom JWT authentication
+
+    def get(self, request):
+        try:
+            user = request.user  # This should already be populated by CustomJWTAuthentication
+            if not user:
+                raise AuthenticationFailed('User not found.')
+
+            # Check the type of user
+            if isinstance(user, Employer):
+                role = 'Employer'
+            elif isinstance(user, Employee):
+                role = 'Employee'
+            elif isinstance(user, Trainer):
+                role = 'Trainer'
+            elif isinstance(user, Volunteer):
+                role = 'Volunteer'
+            else:
+                role = 'Unknown'
+
+            return Response({'role': role}, status=200)
+
+        except AuthenticationFailed:
+            return Response({'detail': 'Authentication failed'}, status=401)
+        except Exception as e:
+            return Response({'detail': str(e)}, status=500)
+
+
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework import generics
+from .models import JobApplication, Job, Employee
+from rest_framework_simplejwt.tokens import AccessToken
+
+
+"""class ApplyJobView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+    
+
+    def post(self, request):
+        # Get token from the Authorization header
+        auth_header = request.headers.get('Authorization')
+
+        # Debugging: Check if the token is being passed
+        print(f"Authorization Header: {auth_header}")
+
+        if not auth_header:
+            raise AuthenticationFailed('Authorization header missing.')
+
+        try:
+            # Extract token and decode
+            token = auth_header.split(' ')[1]  # Bearer <token>
+            access_token = AccessToken(token)
+            
+            # Debugging: print out token contents for analysis
+            print("Decoded Token:", access_token)
+
+            user_type = access_token.get('user_type')  # Get user type from the token
+            user_id = access_token.get('user_id')  # Get user ID from the token
+
+            # Ensure user type is 'Employee'
+            if user_type != 'Employee':
+                raise AuthenticationFailed('User is not an employee.')
+
+            # Validate if the employee exists
+            try:
+                employee = Employee.objects.get(id=user_id)
+            except Employee.DoesNotExist:
+                raise AuthenticationFailed('Employee not found with the provided token.')
+
+        except Exception as e:
+            # Log the error for debugging
+            print(f"Error decoding token or finding user: {str(e)}")
+            raise AuthenticationFailed(f'Error validating token: {str(e)}')
+
+        # Extract the job code from the request data
+        job_code = request.data.get('job_code')
+        if not job_code:
+            return Response({"error": "Job code is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            # Find the job by code
+            job = Job.objects.get(code=job_code)
+        except Job.DoesNotExist:
+            return Response({"error": "Job not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Check if the employee has already applied for this job
+        existing_application = JobApplication.objects.filter(employee=employee, job=job).first()
+        if existing_application:
+            return Response({"error": "You have already applied for this job."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Create a new job application
+        job_application = JobApplication.objects.create(
+            job=job,
+            employee=employee,
+            applied_status=True,
+            code=self.generate_application_code()  # Generate a unique code for the application
+        )
+
+        # Return a success response with application details
+        return Response({
+            "message": "Job application submitted successfully.",
+            "application_code": job_application.code,
+            "job_title": job.job_title,
+            "employee_name": f"{employee.first_name} {employee.last_name}",
+        }, status=status.HTTP_201_CREATED)
+    
+    def generate_application_code(self):
+        # This method will generate a unique code for the job application (e.g., a random 10-character string)
+        import random
+        import string
+        return ''.join(random.choices(string.ascii_uppercase + string.digits, k=10))
+"""
+class ApplyJobView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [CustomJWTAuthentication]
+
+    def post(self, request):
+        user = request.user
+
+        if not isinstance(user, Employee):
+            return Response({"error": "Only employees can apply for jobs."}, status=status.HTTP_403_FORBIDDEN)
+
+        job_code = request.data.get('job_code')
+        if not job_code:
+            return Response({"error": "Job code is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            job = Job.objects.get(code=job_code)
+        except Job.DoesNotExist:
+            return Response({"error": "Job not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Check if the employee has already applied for this job
+        existing_application = JobApplication.objects.filter(employee=user, job=job).first()
+        if existing_application:
+            return Response({"error": "You have already applied for this job."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Generate a unique application code
+        application_code = "AJA"+ self.generate_application_code()
+
+        # Ensure the generated application code is unique
+        while JobApplication.objects.filter(code=application_code).exists():
+            application_code = self.generate_application_code()
+
+        # Create the job application
+        job_application = JobApplication.objects.create(
+            job=job,
+            employee=user,
+            applied_status=True,
+            code=application_code
+        )
+
+        # Return success response
+        return Response({
+            "message": "Job application submitted successfully.",
+            "application_code": job_application.code,
+            "job_title": job.job_title,
+            "employee_name": f"{user.first_name} {user.last_name}",
+        }, status=status.HTTP_201_CREATED)
+
+    def generate_application_code(self):
+        import random
+        import string
+        return ''.join(random.choices(string.ascii_uppercase + string.digits, k=10))
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from .models import JobApplication
+
+class JobApplicationsLists(APIView):
+    def get(self, request, job_id):
+        # Filter JobApplication by job_id (match it with job code)
+        applications = JobApplication.objects.filter(job__code=job_id)
+
+        # Check if any applications exist for the given job_id
+        if not applications:
+            return Response({"error": "No applications found for this job."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Prepare the list of application details to be returned
+        applications_data = []
+        for application in applications:
+            applications_data.append({
+                "application_code": application.code,
+                "applied_status": application.applied_status,
+                "shortlisted_status": application.shortlisted_status,
+                "onboarded_status": application.onboarded_status,
+                "employee_code": application.employee.code,  # Employee code for reference
+                "employee_name": f"{application.employee.first_name} {application.employee.last_name}",  # Employee full name
+                "job_title": application.job.job_title,  # Job title for reference
+            })
+
+        return Response({
+            "job_id": job_id,  # Include the job_id in the response
+            "applications": applications_data  # List of application data
+        }, status=status.HTTP_200_OK)
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from django.core.mail import send_mail
+from django.conf import settings
+from .models import JobApplication
+
+class ShortlistJobApplicationView(APIView):
+    def put(self, request, application_code):
+        # Try to find the job application based on the code
+        try:
+            application = JobApplication.objects.get(code=application_code)
+        except JobApplication.DoesNotExist:
+            return Response({"error": "Application not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Check if already shortlisted
+        if application.shortlisted_status:
+            return Response({"message": "Already shortlisted."}, status=status.HTTP_200_OK)
+
+        # Update the shortlisted_status to True
+        application.shortlisted_status = True
+        application.save()
+
+        # Get the employee associated with the job application
+        employee = application.employee
+
+        # Get the company details from the job model
+        company_name = application.job.company_name
+        
+
+        # Send a congratulatory email to the employee
+        subject = "Congratulations! You have been shortlisted."
+        message = f"Dear {employee.first_name} {employee.last_name},\n\n" \
+                  f"Congratulations! You have been shortlisted for the position of {application.job.job_title}.\n\n" \
+                  f"Your application code is: {application.code}\n\n" \
+                  f"Company: {company_name}\n" \
+                  f"Best regards,\nThe Team"
+        from_email = settings.DEFAULT_FROM_EMAIL  # Or your sender email
+
+        # Send the email
+        send_mail(subject, message, from_email, [employee.email])
+
+        return Response({
+            "message": "Application successfully shortlisted and email sent.",
+            "application_code": application.code,
+            "shortlisted_status": application.shortlisted_status
+        }, status=status.HTTP_200_OK)
+class OnboardJobApplicationView(APIView):
+    def put(self, request, application_code):
+        # Try to find the job application based on the code
+        try:
+            application = JobApplication.objects.get(code=application_code)
+        except JobApplication.DoesNotExist:
+            return Response({"error": "Application not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Check if already onboarded
+        if application.onboarded_status:
+            return Response({"message": "Already onboarded."}, status=status.HTTP_200_OK)
+
+        # Update the onboarded_status to True
+        application.onboarded_status = True
+        application.save()
+
+        # Get the employee associated with the job application
+        employee = application.employee
+
+        # Get the company details from the job model
+        company_name = application.job.company_name
+        
+
+        # Send a congratulatory email to the employee
+        subject = "Congratulations! You have been onboarded."
+        message = f"Dear {employee.first_name} {employee.last_name},\n\n" \
+                  f"Congratulations! You have been successfully onboarded for the position of {application.job.job_title}.\n\n" \
+                  f"Your application code is: {application.code}\n\n" \
+                  f"Company: {company_name}\n" \
+                  f"Best regards,\nThe Team"
+        from_email = settings.DEFAULT_FROM_EMAIL  # Or your sender email
+
+        # Send the email
+        send_mail(subject, message, from_email, [employee.email])
+
+        return Response({
+            "message": "Application successfully onboarded and email sent.",
+            "application_code": application.code,
+            "onboarded_status": application.onboarded_status
+        }, status=status.HTTP_200_OK)
