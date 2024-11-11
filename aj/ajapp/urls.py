@@ -32,7 +32,10 @@ urlpatterns = [
     path('onboarded_jobs/', OnboardedJobsView.as_view(), name='apply-job'),
     path('shortlisted_jobs/', ShortlistedJobsView.as_view(), name='apply-job'),
     path('applied_jobs/', AppliedJobsView.as_view(), name='apply-job'),
-   
+    path('job_applications/<str:job_id>', JobApplicationsLists.as_view(), name='job-applications-list'),
+    path('shortlist_application/<str:application_code>/', ShortlistJobApplicationView.as_view(), name='shortlist-job-application'),
+    path('onboard_application/<str:application_code>/', OnboardJobApplicationView.as_view(), name='onboard-job-application'),
+    path('get_role/', GetUserRoleView.as_view(), name='view_role'),
     path('applied_candidates/<str:job_code>/', AppliedCandidatesView.as_view(), name='applied-candidates'),
     path('upload_resume/', ResumeUploadView.as_view(), name='upload_resume'),
 ]

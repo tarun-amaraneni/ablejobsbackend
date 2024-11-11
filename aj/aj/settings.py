@@ -135,6 +135,7 @@ EMAIL_HOST_PASSWORD = 'pwao zmdv zcrv kboc'  # Replace with your email password
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
     ),
 }
 
@@ -151,6 +152,7 @@ SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'AUTH_HEADER_TYPES': ('Bearer',),
+    'TOKEN_OBTAIN_SERIALIZER': 'ajapp.serializers.CustomTokenObtainPairSerializer',  # Replace with your path
 }
 
 LOGGING = {
@@ -182,3 +184,4 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 # Ensure DEBUG is set to True for development if you're serving files locally
 DEBUG = True
+CORS_ALLOW_ALL_ORIGINS = True

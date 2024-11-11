@@ -253,3 +253,16 @@ class ResumeUploadSerializer(serializers.ModelSerializer):
             'resume': {'required': False},  # Not required
             'video_resume': {'required': False},  # Not required
         }
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+
+        # Add custom claims based on user type
+        if isinstance(user, Employee):
+            token['user_type'] = 'Employee'
+        elif isinstance(user, Employer):
+            token['user_type'] = 'Employer'
+        return token
