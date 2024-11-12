@@ -35,7 +35,7 @@ urlpatterns = [
     path('add_jobs/', JobCreateView.as_view(), name='job-create'),
     path('jobs/', GetJobsView.as_view(), name='get_jobs'),
     path('jobs/delete/<str:code>/', DeleteJobView.as_view(), name='delete_job'),
-    path('jobs/edit/<str:code>/', EditJobView.as_view(), name='edit_job'),
+    path('jobs/edit/<str:code>/', JobEditView.as_view(), name='edit_job'),
     path('jobs/deactivate/<str:code>/', DeactivateJobView.as_view(), name='deactivate-job'),
 
     # Job application routes
