@@ -1,22 +1,5 @@
-from rest_framework import generics, status
-from rest_framework.response import Response
-from django.core.mail import send_mail
-from django.urls import reverse
-from .models import *
-from .serializers import *
-from django.utils import timezone
-from datetime import timedelta
-from rest_framework import generics, status
-from rest_framework.response import Response
-from django.core.mail import send_mail
-from django.urls import reverse
-from .models import Employee
-from .serializers import EmployeeSerializer
-from django.utils import timezone
-from datetime import timedelta
-from django.core.exceptions import ValidationError
-from rest_framework import exceptions  # Add this line
 
+from .imports import *
 def check_email_exists(email):
     if Employer.objects.filter(email=email).exists():
         raise ValidationError("Email already registered as Employer.")
@@ -26,6 +9,7 @@ def check_email_exists(email):
         raise ValidationError("Email already registered as Trainer.")
     if Volunteer.objects.filter(email=email).exists():
         raise ValidationError("Email already registered as Volunteer.")
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 class EmployerSignupView(generics.CreateAPIView):
     queryset = Employer.objects.all()
@@ -93,54 +77,6 @@ class VerifyEmployerLinkView(generics.GenericAPIView):
 # views.py
 
 
-"""class EmployeeSignupView(generics.CreateAPIView):
-    queryset = Employee.objects.all()
-    serializer_class = EmployeeSerializer
-
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        try:
-            check_email_exists(serializer.validated_data['email'])
-        except ValidationError as e:
-             raise exceptions.ValidationError({"email": str(e)})
-        # Save the employee to get the ID for the verification link
-        employee = serializer.save()
-
-        # Generate the verification link
-        verification_link = self.generate_verification_link(employee)
-
-        # Send the verification email
-        self.send_verification_email(employee.email, verification_link)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-    def generate_verification_link(self, employee):
-        token = employee.verification_token
-        # Build the verification URL
-        return self.request.build_absolute_uri(reverse('verify_employee_link', args=[token]))
-
-    def send_verification_email(self, email, link):
-        message = f'''
-        <html>
-            <body>
-                <h2>Verify Your Email</h2>
-                <p>Click the button below to verify your email address:</p>
-                <a href="{link}" style="padding: 10px 15px; background-color: blue; color: white; text-decoration: none; border-radius: 5px;">
-                    Verify Email
-                </a>
-                <p>This link will expire in 30 minutes.</p>
-            </body>
-        </html>
-        '''
-        send_mail(
-            'Verify Your Email',
-            message,
-            'your_email@example.com',  # Replace with your sender email
-            [email],
-            fail_silently=False,
-            html_message=message,
-        )"""
-# views.py (continuation)
 
 class EmployeeSignupView(generics.CreateAPIView):
     queryset = Employee.objects.all()
@@ -331,22 +267,8 @@ class VerifyVolunteerLinkView(generics.GenericAPIView):
             return Response({"error": "Invalid verification link."}, status=status.HTTP_404_NOT_FOUND)
 
 
-from rest_framework import generics, status
-from rest_framework.response import Response
-from django.contrib.auth import authenticate
-from rest_framework_simplejwt.tokens import RefreshToken
-from .models import Employer, Employee  # Import your models
 
-from rest_framework import generics, status
-from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import RefreshToken
-from .models import Employer, Employee, Trainer, Volunteer  # Import your models
-
-from rest_framework import generics, status
-from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import RefreshToken
-from .models import Employee, Employer, Trainer, Volunteer
-
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 class LoginView(generics.GenericAPIView):
     def post(self, request):
         email = request.data.get('email')
@@ -387,8 +309,9 @@ class LoginView(generics.GenericAPIView):
         details = {
             "email": user.email,
             "is_active": user.is_active,
+            
         }
-        
+        print(f"User code: {user.code}")
         if is_employer:
             user_type = 'Employer'
             details.update({
@@ -517,25 +440,8 @@ class LoginView(generics.GenericAPIView):
             "user": details
         }, status=status.HTTP_200_OK)
 
-class JobCreateView(generics.CreateAPIView):
-    queryset = Job.objects.all()
-    serializer_class = JobSerializer
-
-    def perform_create(self, serializer):
-        employer = self.request.user
-        if isinstance(employer, Employer):
-            job_instance = serializer.save(posted_by=employer)
-            return Response(JobSerializer(job_instance).data, status=status.HTTP_201_CREATED)
-        else:
-            return Response({"error": "Invalid employer."}, status=status.HTTP_403_FORBIDDEN)
-
-from rest_framework import generics, status
-from rest_framework.response import Response
-from django.core.mail import send_mail
-from django.utils import timezone
-from django.urls import reverse
-import uuid
-from .models import Employer, Employee, Trainer, Volunteer  # Make sure to import your models
+ # Make sure to import your models
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 class ForgotPasswordView(generics.GenericAPIView):
     def post(self, request):
@@ -596,14 +502,7 @@ class ForgotPasswordView(generics.GenericAPIView):
         )
 
 
-from rest_framework import generics, status
-from rest_framework.response import Response
-from django.utils import timezone
-from .models import Employer, Employee, Trainer, Volunteer  # Import your models
-from django.contrib.auth.hashers import make_password
-from .serializers import ResetPasswordSerializer
-from datetime import timedelta
-import uuid
+
 
 class ResetPasswordView(generics.GenericAPIView):
     serializer_class = ResetPasswordSerializer
@@ -642,15 +541,13 @@ class ResetPasswordView(generics.GenericAPIView):
 
         return Response({"message": "Password has been reset successfully."}, status=status.HTTP_200_OK)
 
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from .models import Job
-from .serializers import JobListSerializer  # Use the renamed JobListSerializer
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
-from rest_framework import generics
-from .models import Job
-from .serializers import JobSerializer
+
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 class GetJobsView(generics.ListAPIView):
     serializer_class = JobSerializer
@@ -658,10 +555,7 @@ class GetJobsView(generics.ListAPIView):
     def get_queryset(self):
         # You can add custom filtering logic here if needed
         return Job.objects.all()  # Return the queryset dynamically
-from rest_framework import generics
-from rest_framework.response import Response
-from rest_framework import status
-from .models import Job
+
 
 class DeleteJobView(generics.DestroyAPIView):
     queryset = Job.objects.all()
@@ -675,10 +569,25 @@ class DeleteJobView(generics.DestroyAPIView):
             return Response({'message': 'Job deleted successfully.'}, status=status.HTTP_200_OK)
         except Job.DoesNotExist:
             return Response({'error': 'Job not found.'}, status=status.HTTP_404_NOT_FOUND)
-from rest_framework import generics, status
-from rest_framework.response import Response
-from .models import Job
-from .serializers import JobSerializer
+
+class DeactivateJobView(generics.UpdateAPIView):
+    queryset = Job.objects.all()
+    permission_classes = [permissions.IsAuthenticated]
+    lookup_field = 'code'  # Use 'code' as the lookup field
+
+    def update(self, request, *args, **kwargs):
+        job_code = kwargs.get('code')
+
+        try:
+            job = self.get_object()  # Fetch the job using 'code'
+        except Job.DoesNotExist:
+            return Response({'error': f'Job with code {job_code} not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Deactivate the job by setting activation_status to False
+        job.activation_status = False
+        job.save()
+
+        return Response({'detail': 'Job deactivated successfully.'}, status=status.HTTP_200_OK)
 
 class EditJobView(generics.UpdateAPIView):
     queryset = Job.objects.all()
@@ -700,11 +609,8 @@ class EditJobView(generics.UpdateAPIView):
         self.perform_update(serializer)
 
         return Response(serializer.data, status=status.HTTP_200_OK)
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework import generics, status
-from rest_framework.exceptions import PermissionDenied
-from django.shortcuts import get_object_or_404
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 class GetEmployerPostedJobsView(generics.ListAPIView):
     serializer_class = JobSerializer
@@ -729,162 +635,17 @@ class GetEmployerPostedJobsView(generics.ListAPIView):
         # Serialize and return the job data
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
-from rest_framework import generics, permissions, status
-from rest_framework.response import Response
-from .models import Job
 
-class DeactivateJobView(generics.UpdateAPIView):
-    queryset = Job.objects.all()
-    permission_classes = [permissions.IsAuthenticated]
-    lookup_field = 'code'  # Use 'code' as the lookup field
 
-    def update(self, request, *args, **kwargs):
-        job_code = kwargs.get('code')
 
-        try:
-            job = self.get_object()  # Fetch the job using 'code'
-        except Job.DoesNotExist:
-            return Response({'error': f'Job with code {job_code} not found.'}, status=status.HTTP_404_NOT_FOUND)
-
-        # Deactivate the job by setting activation_status to False
-        job.activation_status = False
-        job.save()
-
-        return Response({'detail': 'Job deactivated successfully.'}, status=status.HTTP_200_OK)
-from rest_framework import generics, permissions, status
-from rest_framework.response import Response
-from django.shortcuts import get_object_or_404
-from .models import Job, JobApplication, Employee
-
-from rest_framework import generics, permissions, status
-from rest_framework.response import Response
-from django.shortcuts import get_object_or_404
-from .models import Job, JobApplication, Employee
-
-from rest_framework import generics, permissions, status
-from rest_framework.response import Response
-from django.shortcuts import get_object_or_404
-from .models import Employee, Job, JobApplication
-from .serializers import JobApplicationSerializer
 import logging
 
 logger = logging.getLogger(__name__)
 
-"""class ApplyJobView(generics.CreateAPIView):
-    serializer_class = JobApplicationSerializer
-    permission_classes = [permissions.IsAuthenticated]
-    
-    def post(self, request, *args, **kwargs):
-        # Log user information for debugging
-        logger.debug(f"Authenticated User: {request.user}, Email: {getattr(request.user, 'email', 'No email')}")
-        logger.debug(f"Authorization Header: {request.headers.get('Authorization')}")
-        logger.debug(f"Authenticated User: {request.user}, Is Authenticated: {request.user.is_authenticated}")
-
-        # Check if the authenticated user is in the Employee model
-        try:
-            employee = Employee.objects.get(email=request.user.email)  # Use email for lookup
-        except Employee.DoesNotExist:
-            return Response(
-                {'detail': 'Only employees are allowed to apply for jobs.'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        job_code = request.data.get('job_code')
-        job = get_object_or_404(Job, code=job_code)
-
-        # Create or retrieve the job application if it already exists
-        application, created = JobApplication.objects.get_or_create(
-            job=job,
-            employee=employee,
-            defaults={'applied_status': True}
-        )
-
-        if not created:
-            return Response({'detail': 'You have already applied for this job.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        # Serialize and return the application data
-        serializer = self.get_serializer(application)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)"""
-import logging
-from rest_framework import generics, status
-from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import AccessToken
-from django.shortcuts import get_object_or_404
-from ajapp.models import Employee, Job, JobApplication
-from ajapp.serializers import JobApplicationSerializer
 
 logger = logging.getLogger(__name__)
 
-"""class ApplyJobView(generics.CreateAPIView):
-    serializer_class = JobApplicationSerializer
 
-    def post(self, request, *args, **kwargs):
-        # Extract token from the Authorization header
-        auth_header = request.headers.get('Authorization')
-        if not auth_header or not auth_header.startswith('Bearer '):
-            return Response({'detail': 'Authentication credentials were not provided.'}, status=status.HTTP_401_UNAUTHORIZED)
-
-        # Parse the token and check user type
-        token_str = auth_header.split(' ')[1]
-        try:
-            # Decode the token to get user information
-            token = AccessToken(token_str)
-            user_id = token.get('user_id')
-            user_type = token.get('user_type', None)
-            
-            # Check if the token user is of type Employee
-            if user_type != 'Employee':
-                return Response(
-                    {'detail': 'Only employees are allowed to apply for jobs.', 'code': 'user_not_found'},
-                    status=status.HTTP_403_FORBIDDEN
-                )
-
-            # Verify the user exists in Employee model
-            try:
-                employee = Employee.objects.get(id=user_id)
-            except Employee.DoesNotExist:
-                return Response(
-                    {'detail': 'Employee not found.', 'code': 'user_not_found'},
-                    status=status.HTTP_403_FORBIDDEN
-                )
-
-        except Exception as e:
-            logger.error(f"Token validation error: {str(e)}")
-            return Response({'detail': 'Invalid token.'}, status=status.HTTP_401_UNAUTHORIZED)
-
-        # Proceed with job application for verified Employee users
-        job_code = request.data.get('job_code')
-        if not job_code:
-            return Response({'detail': 'Job code is required.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        # Retrieve the job by code
-        job = get_object_or_404(Job, code=job_code)
-
-        # Create or retrieve the job application if it already exists
-        application, created = JobApplication.objects.get_or_create(
-            job=job,
-            employee=employee,
-            defaults={'applied_status': True}
-        )
-
-        if not created:
-            return Response({'detail': 'You have already applied for this job.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        # Serialize and return the application data
-        serializer = self.get_serializer(application)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-"""
-from rest_framework import generics, permissions, status
-from rest_framework.response import Response
-from .models import JobApplication, Job
-from .serializers import EmployeeSerializer  # You need to create this serializer
-
-from rest_framework import generics
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from .models import JobApplication, Employee
-from .serializers import EmployeeSerializer
 
 class AppliedCandidatesView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
@@ -902,33 +663,6 @@ class AppliedCandidatesView(generics.ListAPIView):
         return Response(serializer.data)
 
 
-from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import PermissionDenied
-
-import logging
-
-logger = logging.getLogger(__name__)
-
-from rest_framework import generics
-from rest_framework.exceptions import PermissionDenied
-from .models import Employee
-from .serializers import ResumeUploadSerializer
-import logging
-from rest_framework import generics
-from rest_framework.exceptions import PermissionDenied
-from .models import Employee
-from .serializers import ResumeUploadSerializer
-import logging
-
-logger = logging.getLogger(__name__)
-
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import PermissionDenied
-from rest_framework import generics
-import logging
-
-logger = logging.getLogger(__name__)
 
 class ResumeUploadView(generics.CreateAPIView):
     serializer_class = ResumeUploadSerializer
@@ -953,13 +687,6 @@ class ResumeUploadView(generics.CreateAPIView):
         # Save the uploaded resume with the associated employee
         employee = Employee.objects.get(email=self.request.user.email)
         serializer.save(employee=employee)
-
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from .models import ResumeUpload, Employee
-from .serializers import ResumeUploadSerializer  # Assuming you've created this serializer
 
 class ResumeUploadView(APIView):
     permission_classes = [IsAuthenticated]
@@ -991,15 +718,7 @@ class ResumeUploadView(APIView):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-from rest_framework import generics, permissions
-from rest_framework.response import Response
-from .models import JobApplication, Job, Employee
-from .serializers import JobSerializer  # Assuming you have a JobSerializer to serialize Job details
 
-from rest_framework import permissions, generics
-from rest_framework.response import Response
-from ajapp.models import Job, JobApplication
-from ajapp.serializers import JobSerializer
 
 class AppliedJobsView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -1026,10 +745,6 @@ class AppliedJobsView(generics.ListAPIView):
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 
-from rest_framework import generics, permissions
-from rest_framework.response import Response
-from .models import JobApplication, Job, Employee
-from .serializers import JobSerializer  # Assuming you have a JobSerializer to serialize Job details
 
 class ShortlistedJobsView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -1058,10 +773,6 @@ class ShortlistedJobsView(generics.ListAPIView):
         
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
-from rest_framework import generics, permissions
-from rest_framework.response import Response
-from .models import JobApplication, Job, Employee
-from .serializers import JobSerializer  # Assuming you have a JobSerializer to serialize Job details
 
 class OnboardedJobsView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -1091,15 +802,6 @@ class OnboardedJobsView(generics.ListAPIView):
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 # ajapp/views.py
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from ajapp.authentication import CustomJWTAuthentication  # Import the custom authentication class
-from rest_framework.exceptions import AuthenticationFailed
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework_simplejwt.exceptions import AuthenticationFailed
 
 class GetUserRoleView(APIView):
     permission_classes = [IsAuthenticated]  # Ensure the user is authenticated
@@ -1131,93 +833,9 @@ class GetUserRoleView(APIView):
             return Response({'detail': str(e)}, status=500)
 
 
-from rest_framework.exceptions import AuthenticationFailed
-from rest_framework import status
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from rest_framework import generics
-from .models import JobApplication, Job, Employee
-from rest_framework_simplejwt.tokens import AccessToken
 
 
-"""class ApplyJobView(generics.GenericAPIView):
-    permission_classes = [IsAuthenticated]
-    
 
-    def post(self, request):
-        # Get token from the Authorization header
-        auth_header = request.headers.get('Authorization')
-
-        # Debugging: Check if the token is being passed
-        print(f"Authorization Header: {auth_header}")
-
-        if not auth_header:
-            raise AuthenticationFailed('Authorization header missing.')
-
-        try:
-            # Extract token and decode
-            token = auth_header.split(' ')[1]  # Bearer <token>
-            access_token = AccessToken(token)
-            
-            # Debugging: print out token contents for analysis
-            print("Decoded Token:", access_token)
-
-            user_type = access_token.get('user_type')  # Get user type from the token
-            user_id = access_token.get('user_id')  # Get user ID from the token
-
-            # Ensure user type is 'Employee'
-            if user_type != 'Employee':
-                raise AuthenticationFailed('User is not an employee.')
-
-            # Validate if the employee exists
-            try:
-                employee = Employee.objects.get(id=user_id)
-            except Employee.DoesNotExist:
-                raise AuthenticationFailed('Employee not found with the provided token.')
-
-        except Exception as e:
-            # Log the error for debugging
-            print(f"Error decoding token or finding user: {str(e)}")
-            raise AuthenticationFailed(f'Error validating token: {str(e)}')
-
-        # Extract the job code from the request data
-        job_code = request.data.get('job_code')
-        if not job_code:
-            return Response({"error": "Job code is required."}, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            # Find the job by code
-            job = Job.objects.get(code=job_code)
-        except Job.DoesNotExist:
-            return Response({"error": "Job not found."}, status=status.HTTP_404_NOT_FOUND)
-
-        # Check if the employee has already applied for this job
-        existing_application = JobApplication.objects.filter(employee=employee, job=job).first()
-        if existing_application:
-            return Response({"error": "You have already applied for this job."}, status=status.HTTP_400_BAD_REQUEST)
-
-        # Create a new job application
-        job_application = JobApplication.objects.create(
-            job=job,
-            employee=employee,
-            applied_status=True,
-            code=self.generate_application_code()  # Generate a unique code for the application
-        )
-
-        # Return a success response with application details
-        return Response({
-            "message": "Job application submitted successfully.",
-            "application_code": job_application.code,
-            "job_title": job.job_title,
-            "employee_name": f"{employee.first_name} {employee.last_name}",
-        }, status=status.HTTP_201_CREATED)
-    
-    def generate_application_code(self):
-        # This method will generate a unique code for the job application (e.g., a random 10-character string)
-        import random
-        import string
-        return ''.join(random.choices(string.ascii_uppercase + string.digits, k=10))
-"""
 class ApplyJobView(APIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [CustomJWTAuthentication]
@@ -1269,10 +887,7 @@ class ApplyJobView(APIView):
         import random
         import string
         return ''.join(random.choices(string.ascii_uppercase + string.digits, k=10))
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from .models import JobApplication
+
 
 class JobApplicationsLists(APIView):
     def get(self, request, job_id):
@@ -1300,12 +915,7 @@ class JobApplicationsLists(APIView):
             "job_id": job_id,  # Include the job_id in the response
             "applications": applications_data  # List of application data
         }, status=status.HTTP_200_OK)
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from django.core.mail import send_mail
-from django.conf import settings
-from .models import JobApplication
+
 
 class ShortlistJobApplicationView(APIView):
     def put(self, request, application_code):
@@ -1387,3 +997,149 @@ class OnboardJobApplicationView(APIView):
             "application_code": application.code,
             "onboarded_status": application.onboarded_status
         }, status=status.HTTP_200_OK)
+ # Assuming Employer model is correctly defined
+
+"""class CreateJobView(APIView):
+    def post(self, request):
+        # Extract the token from the Authorization header
+        auth_header = request.headers.get('Authorization')
+        if not auth_header:
+            raise AuthenticationFailed('Authorization header is missing')
+
+        try:
+            # Get the token part after 'Bearer'
+            token = auth_header.split(' ')[1]
+            payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=['HS256'])
+            
+            # Extract the user_id from the decoded token (this is the employer's code)
+            user_id = payload.get('user_id')  # user_id is the 'code' for Employer model
+            if not user_id:
+                raise AuthenticationFailed('User ID missing in token')
+
+        except (jwt.ExpiredSignatureError, jwt.DecodeError, IndexError):
+            raise AuthenticationFailed('Invalid or expired token')
+
+        # Create the job using the provided job data
+        job_data = request.data
+        job = Job.objects.create(
+            job_title=job_data.get('job_title'),
+            company_name=job_data.get('company_name'),
+            employment_type=job_data.get('employment_type'),
+            skills=job_data.get('skills'),
+            code=job_data.get('code'),
+            department=job_data.get('department'),
+            industry=job_data.get('industry'),
+            work_mode=job_data.get('work_mode'),
+            state=job_data.get('state'),
+            location=job_data.get('location'),
+            description=job_data.get('description'),
+            salary_offered=job_data.get('salary_offered'),
+            disability_eligible=job_data.get('disability_eligible'),
+            experience_required=job_data.get('experience_required'),
+            company_website=job_data.get('company_website'),
+            number_of_positions=job_data.get('number_of_positions'),
+            notice_period=job_data.get('notice_period'),
+            activation_status=job_data.get('activation_status', True),  # Default True if not provided
+            posted_by=user_id  # **Correctly assigning to the 'posted_by' field (employer's code)**
+        )
+
+        return Response({"message": "Job created successfully!", "job_id": job.id}, status=status.HTTP_201_CREATED)
+"""
+from rest_framework import generics, status
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from .models import Job
+from .serializers import JobSerializer
+from .authentication import CustomJWTAuthentication  # Custom JWT authentication
+"""
+class JobCreateView(generics.CreateAPIView):
+    authentication_classes = [CustomJWTAuthentication]  # Use your custom JWT authentication
+    permission_classes = [IsAuthenticated]
+    serializer_class = JobSerializer
+
+    def post(self, request, *args, **kwargs):
+        # Retrieve the user from the token
+        user = request.user  # Authenticated user from the JWT token
+        user_code = user.code  # Use `user.code` as `user_id`
+
+        # Add `posted_by` to request data
+        job_data = request.data.copy()
+        job_data['posted_by'] = user_code
+
+        # Serialize and save the job data
+        serializer = self.get_serializer(data=job_data)
+        serializer.is_valid(raise_exception=True)
+        job = serializer.save()
+
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+"""
+from rest_framework import generics, status
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from .models import Job
+from .serializers import JobSerializer
+from .authentication import CustomJWTAuthentication  # Custom JWT authentication
+
+class JobCreateView(generics.CreateAPIView):
+    authentication_classes = [CustomJWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    serializer_class = JobSerializer
+
+    def post(self, request, *args, **kwargs):
+        # Retrieve the user from the token
+        user = request.user  # This gets the authenticated user object from the token
+        print(f"Authenticated user: {user}")  # Debugging line
+
+        if user:
+            user_code = user.code  # Use `user.code` as the `user_id` from the token
+            print(f"User code from token: {user_code}")  # Debugging line
+
+            # Add `posted_by` to request data
+            job_data = request.data.copy()
+            job_data['posted_by'] = user_code  # Set posted_by to the user code
+
+            print(f"Job data before saving: {job_data}")  # Debugging line
+
+            # Serialize and save the job data
+            serializer = self.get_serializer(data=job_data)
+            if serializer.is_valid():  # Check if the serializer data is valid
+                job = serializer.save()  # Save the job
+                print(f"Job saved: {job}")  # Debugging line
+
+                # Return the serialized data as a response
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            else:
+                print(f"Serializer errors: {serializer.errors}")  # Debugging line for validation errors
+                return Response({"error": "Invalid job data."}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            return Response({"error": "User not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+from rest_framework import generics, status
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from .models import Job
+from .serializers import JobSerializer
+from .authentication import CustomJWTAuthentication  # Import your custom authentication class
+
+class JobListView(generics.ListAPIView):
+    authentication_classes = [CustomJWTAuthentication]  # Use your custom JWT authentication
+    permission_classes = [IsAuthenticated]
+    serializer_class = JobSerializer
+
+    def get(self, request, *args, **kwargs):
+        # Retrieve the user from the token
+        user = request.user  # This gets the authenticated user object from the token
+        
+        if user:
+            user_code = user.code  # Use `user.code` as the `user_id` from the token
+            
+            # Fetch all jobs where `posted_by` matches the user code
+            jobs = Job.objects.filter(posted_by=user_code)
+            
+            # Serialize the job data
+            serializer = JobSerializer(jobs, many=True)
+            
+            # Return the serialized job data as a response
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        
+        return Response({"error": "User not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
