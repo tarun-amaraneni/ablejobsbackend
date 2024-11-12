@@ -423,6 +423,7 @@ from django.db import models
 from django.utils import timezone
 
 class Job(models.Model):
+    
     job_title = models.CharField(max_length=255)  # jobtitle
     company_name = models.CharField(max_length=255)  # companyname
     employment_type = models.CharField(max_length=100)  # employementtype
@@ -442,7 +443,8 @@ class Job(models.Model):
     notice_period = models.CharField(max_length=100)  # noticeperiod
     activation_status = models.BooleanField(default=True)
 
-    posted_by = models.ForeignKey(Employer, to_field='code', on_delete=models.CASCADE)
+    posted_by = models.CharField(max_length=255, null=True, blank=True)
+
 
     def __str__(self):
         return f"{self.job_title} at {self.company_name}"

@@ -172,7 +172,7 @@ class ResetPasswordSerializer(serializers.Serializer):
             raise serializers.ValidationError("New password and confirmation password do not match.")
         return data
 
-
+"""
 # Job Serializer
 class JobSerializer(serializers.ModelSerializer):
     posted_by = serializers.CharField(read_only=True)
@@ -180,8 +180,40 @@ class JobSerializer(serializers.ModelSerializer):
     class Meta:
         model = Job
         fields = '__all__'
+"""
+"""# Serializer to validate the Job data
+class JobSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Job
+        fields = [
+            'job_title', 'company_name', 'employment_type', 'skills', 'department', 
+            'industry', 'work_mode', 'state', 'location', 'description', 'salary_offered',
+            'disability_eligible', 'experience_required', 'company_website', 
+            'number_of_positions', 'notice_period', 'activation_status'
+        ]"""
+from rest_framework import serializers
+from .models import Job
 
+"""class JobSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Job
+        fields = [
+            'id', 'job_title', 'company_name', 'employment_type', 'skills', 
+            'department', 'industry', 'work_mode', 'state', 'location', 
+            'description', 'salary_offered', 'disability_eligible', 
+            'experience_required', 'company_website', 'number_of_positions', 
+            'notice_period', 'activation_status', 'posted_by'
+        ]
+        read_only_fields = ['posted_by']"""
+class JobSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Job
+        fields = '__all__'  # Ensure posted_by is included here
 
+    # If you are overriding the `create` method, ensure that posted_by is not being excluded
+    def create(self, validated_data):
+        job = Job.objects.create(**validated_data)
+        return job
 # Job List Serializer for job listing with 'code' validation
 class JobListSerializer(serializers.ModelSerializer):
     class Meta:
