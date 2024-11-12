@@ -471,14 +471,22 @@ class JobApplication(models.Model):
         return f"Application for {self.job.job_title} by {self.employee.first_name} {self.employee.last_name}"
 from django.db import models
 
-class ResumeUpload(models.Model):
-    employee = models.ForeignKey('Employee', related_name='resumes', to_field='code', on_delete=models.CASCADE)
-    resume = models.FileField(upload_to='resumes/', blank=True, null=True)
-    video_resume = models.FileField(upload_to='video_resumes/', blank=True, null=True)
-    uploaded_at = models.DateTimeField(auto_now_add=True)
 
-    def __str__(self):
-        return f"{self.employee.first_name} {self.employee.last_name} - Resume"
+from django.db import models
+from django.conf import settings
+
+class ResumeUpload(models.Model):
+    employee = models.ForeignKey('Employee', on_delete=models.CASCADE)  # Ensure this is correct
+    resume = models.FileField(upload_to='resumes/')
+    video_resume = models.FileField(upload_to='video_resumes/')
+    code = models.CharField(max_length=20, unique=True, blank=True, null=True)
+    
+    def save(self, *args, **kwargs):
+        if not self.code:
+            self.code = 'RES' + str(self.pk)  # You can change this logic to generate a custom code
+        super().save(*args, **kwargs)
+
+
 
 from django.db.models.signals import post_save
 from django.dispatch import receiver
