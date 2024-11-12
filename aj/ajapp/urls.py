@@ -56,6 +56,9 @@ urlpatterns = [
     
     # File upload routes
     path('upload_resume/', ResumeUploadView.as_view(), name='upload_resume'),
+    
+    path('userprofile_Update/', UserProfileUpdateView.as_view(), name='user_profile'),
+    path('user_profile/', UserProfileView.as_view(), name='user_profile'),
 ]
 
 # Static files for media in debug mode

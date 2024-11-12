@@ -721,60 +721,88 @@ class AppliedCandidatesView(generics.ListAPIView):
 
 
 
-class ResumeUploadView(generics.CreateAPIView):
-    serializer_class = ResumeUploadSerializer
-    permission_classes = [IsAuthenticated]
 
-    def post(self, request, *args, **kwargs):
-        # Debugging: Log request user details
-        logger.debug(f"User: {request.user}, Email: {getattr(request.user, 'email', 'No email')}")
-
-        # Ensure the authenticated user is in the Employee model
-        try:
-            # Retrieve the employee using the user's email
-            employee = Employee.objects.get(email=request.user.email)
-        except Employee.DoesNotExist:
-            logger.error("User is not an employee.")
-            raise PermissionDenied("Only employees can upload resumes.")
-
-        # If the employee exists, proceed with the resume upload
-        return super().post(request, *args, **kwargs)
-
-    def perform_create(self, serializer):
-        # Save the uploaded resume with the associated employee
-        employee = Employee.objects.get(email=self.request.user.email)
-        serializer.save(employee=employee)
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from .models import ResumeUpload  # Assuming you have a ResumeUpload model
+from .serializers import ResumeUploadSerializer
+from .authentication import CustomJWTAuthentication
 
 class ResumeUploadView(APIView):
     permission_classes = [IsAuthenticated]
+    authentication_classes = [CustomJWTAuthentication]
 
-    def post(self, request, *args, **kwargs):
-        # Get the user from the access token
+    def post(self, request):
         user = request.user
 
-        # Find the Employee record based on the user's code
-        try:
-            employee = Employee.objects.get(code=user.code)
-        except Employee.DoesNotExist:
-            return Response(
-                {"detail": "Employee not found."},
-                status=status.HTTP_404_NOT_FOUND
+        if not isinstance(user, Employee):
+            return Response({"error": "Only employees can upload resumes."}, status=status.HTTP_403_FORBIDDEN)
+
+        # Validate the request data (file fields)
+        resume = request.FILES.get('resume')
+        video_resume = request.FILES.get('video_resume')
+
+        if not resume and not video_resume:
+            return Response({"error": "At least one resume file is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check if a ResumeUpload already exists for the employee
+        existing_resume_upload = ResumeUpload.objects.filter(employee=user).first()
+
+        if existing_resume_upload:
+            # If the resume exists, update the existing entry with the new files
+            existing_resume_upload.resume = resume if resume else existing_resume_upload.resume
+            existing_resume_upload.video_resume = video_resume if video_resume else existing_resume_upload.video_resume
+            existing_resume_upload.save()  # Save the updated entry
+
+            # Construct the full URLs for resume and video resume
+            resume_url = self.get_full_url(existing_resume_upload.resume.url)
+            video_resume_url = self.get_full_url(existing_resume_upload.video_resume.url) if video_resume else None
+
+            return Response({
+                "message": "Resume updated successfully.",
+                "resume_code": existing_resume_upload.code,
+                "resume_url": resume_url,
+                "video_resume_url": video_resume_url,
+            }, status=status.HTTP_200_OK)
+        else:
+            # If no existing resume, create a new one
+            resume_code = self.generate_unique_code()
+
+            resume_upload = ResumeUpload.objects.create(
+                employee=user,
+                resume=resume,
+                video_resume=video_resume,
+                code=resume_code
             )
 
-        # Prepare data for ResumeUpload
-        data = {
-            "employee": employee.code,  # Use the code as the identifier
-            "resume": request.FILES.get("resume"),
-            "video_resume": request.FILES.get("video_resume")
-        }
+            # Construct the full URLs for resume and video resume
+            resume_url = self.get_full_url(resume_upload.resume.url)
+            video_resume_url = self.get_full_url(resume_upload.video_resume.url) if video_resume else None
 
-        # Serialize and validate the data
-        serializer = ResumeUploadSerializer(data=data)
-        if serializer.is_valid():
-            serializer.save()  # Save the resume upload data
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response({
+                "message": "Resume uploaded successfully.",
+                "resume_code": resume_upload.code,
+                "resume_url": resume_url,
+                "video_resume_url": video_resume_url,
+            }, status=status.HTTP_201_CREATED)
+
+    def generate_unique_code(self):
+        import random
+        import string
+        while True:
+            # Generate a random code (adjust length as necessary)
+            code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=10))
+            # Check if the code is unique
+            if not ResumeUpload.objects.filter(code=code).exists():
+                return code
+
+    def get_full_url(self, file_path):
+        # Assuming your API is accessible at http://127.0.0.1:8000/api/ or your domain
+        # Add your base URL here, e.g., 'http://127.0.0.1:8000/api/'
+        base_url = 'http://127.0.0.1:8000/api'
+        return base_url + file_path + "?api=true"  # Append ?api=true to the URL
 
 
 """class AppliedJobsView(generics.ListAPIView):
@@ -1047,7 +1075,7 @@ class ApplyJobView(APIView):
         import string
         return ''.join(random.choices(string.ascii_uppercase + string.digits, k=10))
 
-
+"""
 class JobApplicationsLists(APIView):
     def get(self, request, job_id):
         # Filter JobApplication by job_id (match it with job code)
@@ -1073,7 +1101,55 @@ class JobApplicationsLists(APIView):
         return Response({
             "job_id": job_id,  # Include the job_id in the response
             "applications": applications_data  # List of application data
-        }, status=status.HTTP_200_OK)
+        }, status=status.HTTP_200_OK)"""
+
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework import status
+from django.conf import settings
+from ajapp.models import JobApplication, ResumeUpload
+
+class JobApplicationsLists(APIView):
+    def get(self, request, job_id):
+        # Filter JobApplication by job_id (match it with job code)
+        applications = JobApplication.objects.filter(job__code=job_id)
+
+        # Check if any applications exist for the given job_id
+        if not applications:
+            return Response({"error": "No applications found for this job."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Prepare the list of application details to be returned
+        applications_data = []
+        for application in applications:
+            # Get the resume and video resume for the employee
+            try:
+                resume_upload = ResumeUpload.objects.get(employee=application.employee)
+                resume_url = self.get_full_url(resume_upload.resume.url) if resume_upload.resume else None
+                video_resume_url = self.get_full_url(resume_upload.video_resume.url) if resume_upload.video_resume else None
+            except ResumeUpload.DoesNotExist:
+                resume_url = None
+                video_resume_url = None
+
+            applications_data.append({
+                "application_code": application.code,
+                "applied_status": application.applied_status,
+                "shortlisted_status": application.shortlisted_status,
+                "onboarded_status": application.onboarded_status,
+                "employee_code": application.employee.code,  # Employee code for reference
+                "employee_name": f"{application.employee.first_name} {application.employee.last_name}",  # Employee full name
+                "job_title": application.job.job_title,  # Job title for reference
+                "resume_url": resume_url,  # Resume URL with full path
+                "video_resume_url": video_resume_url,  # Video resume URL with full path
+            })
+
+        # Return the list of application data with resumes
+        return Response(applications_data, status=status.HTTP_200_OK)
+
+    def get_full_url(self, relative_url):
+        """
+        Helper method to generate the full URL by prepending the domain and 'api/'.
+        """
+        return f"/api{relative_url}"  # Ensure 'SITE_URL' is set in your settings.py
 
 
 class ShortlistJobApplicationView(APIView):
@@ -1328,3 +1404,176 @@ class DeactivateJobView(generics.UpdateAPIView):
         # Return the updated activation status in the response
         return Response({'detail': f'Job with code {job_code} activation status toggled successfully.',
                          'activation_status': job.activation_status}, status=status.HTTP_200_OK)
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from ajapp.models import Employer, Employee, Trainer, Volunteer
+from rest_framework import status
+from .authentication import CustomJWTAuthentication  # Ensure that you are importing your custom authentication
+
+class UserProfileView(APIView):
+    authentication_classes = [CustomJWTAuthentication]  # Use custom JWT authentication
+    permission_classes = [IsAuthenticated]  # Ensure only authenticated users can access
+
+    def get(self, request):
+        """
+        Retrieve the profile of the authenticated user based on the JWT token.
+        """
+        user = request.user  # Get the authenticated user from the request
+
+        # Check if user is of type Employer
+        if isinstance(user, Employer):
+            user_type = 'Employer'
+            profile_data = {
+                "id": user.code,
+                "email": user.email,
+                "company_name": user.company_name,
+                "company_contact": user.company_contact,
+                "company_size": user.company_size,
+                "company_website": user.company_website,
+                "industry": user.industry,
+                "location": user.location,
+                "fblink": user.fblink,
+                "instalink": user.instalink,
+                "linkedinlink": user.linkedinlink,
+                "xlink": user.xlink,
+                "company_logo": '/api' + user.company_logo.url if user.company_logo else None,
+                "gst_file": '/api' + user.gst_file.url if user.gst_file else None,
+                "pan": '/api' + user.pan.url if user.pan else None,
+                "registration_certificate": '/api' + user.registration_certificate.url if user.registration_certificate else None,
+                "head_first_name": user.head_first_name,
+                "head_last_name": user.head_last_name,
+                "head_email": user.head_email,
+                "head_contact": user.head_contact,
+                "head_designation": user.head_designation,
+                "user_role": user.user_role,
+                "last_login": user.last_login,
+            }
+        # Check if user is of type Employee
+        elif isinstance(user, Employee):
+            user_type = 'Employee'
+            profile_data = {
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "mobile_number": user.mobile_number,
+                "country": user.country,
+                "state": user.state,
+                "address": user.address,
+                "skills": user.skills,
+                "user_role": user.user_role,
+                "disability": user.disability,
+                "disability_certificate": '/api' + user.disability_certificate.url if user.disability_certificate else None,
+                "availability_of_work": user.availability_of_work,
+                "languages_known": user.languages_known,
+                "willing_to_relocate": user.willing_to_relocate,
+                "last_login": user.last_login,
+            }
+            profile_data['job_experiences'] = [{
+                "job_role": exp.job_role,
+                "employment_type": exp.employment_type,
+                "company_name": exp.company_name,
+                "start_date": exp.start_date,
+                "end_date": exp.end_date,
+                "location": exp.location,
+                "location_type": exp.location_type,
+                "work_description": exp.work_description,
+            } for exp in user.job_experiences.all()]
+
+            profile_data['educations'] = [{
+                "degree_level": edu.degree_level,
+                "college": edu.college,
+                "field_of_study": edu.field_of_study,
+                "start_date": edu.start_date,
+                "end_date": edu.end_date,
+                "percentage": edu.percentage,
+                "description": edu.description,
+            } for edu in user.educations.all()]
+
+            profile_data['projects'] = [{
+                "project_title": proj.project_title,
+                "project_status": proj.project_status,
+                "project_description": proj.project_description,
+                "start_date": proj.start_date,
+                "end_date": proj.end_date,
+            } for proj in user.projects.all()]
+        
+        # Check if user is of type Trainer
+        elif isinstance(user, Trainer):
+            user_type = 'Trainer'
+            profile_data = {
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "mobile_number": user.mobile_number,
+                "user_role": user.user_role,
+                "address": user.address,
+                "willing_to_relocate": user.willing_to_relocate,
+                "languages_known": user.languages_known,
+                "qualification": user.qualification,
+                "availability_of_work": user.availability_of_work,
+                "experience": user.experience,
+                "training_subject": user.training_subject,
+                "skills": user.skills,
+                "verification_token": str(user.verification_token),
+                "code": user.code,
+                "last_login": user.last_login,
+            }
+
+        # Check if user is of type Volunteer
+        elif isinstance(user, Volunteer):
+            user_type = 'Volunteer'
+            profile_data = {
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "mobile_number": user.mobile_number,
+                "state": user.state,
+                "address": user.address,
+                "no_of_hours": user.no_of_hours,
+                "purpose": user.purpose,
+                "user_role": user.user_role,
+                "availability_of_work": user.availability_of_work,
+                "verification_token": str(user.verification_token),
+                "code": user.code,
+                "last_login": user.last_login,
+            }
+
+        else:
+            return Response({"error": "User type not recognized."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Return the profile data as a response
+        return Response({"user_type": user_type, "user_profile": profile_data}, status=status.HTTP_200_OK)
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
+from .serializers import EmployerSerializer, EmployeeSerializer, TrainerSerializer, VolunteerSerializer
+from .models import Employer, Employee, Trainer, Volunteer
+
+class UserProfileUpdateView(APIView):
+    authentication_classes = [CustomJWTAuthentication]  # Use custom JWT authentication
+    permission_classes = [IsAuthenticated]  # Ensure only authenticated users can access
+
+    def patch(self, request):
+        """
+        Update the profile of the authenticated user.
+        """
+        user = request.user  # Get the authenticated user from the request
+
+        # Check user type and select the correct serializer
+        if isinstance(user, Employer):
+            serializer = EmployerSerializer(user, data=request.data, partial=True)  # partial=True to allow partial updates
+        elif isinstance(user, Employee):
+            serializer = EmployeeSerializer(user, data=request.data, partial=True)
+        elif isinstance(user, Trainer):
+            serializer = TrainerSerializer(user, data=request.data, partial=True)
+        elif isinstance(user, Volunteer):
+            serializer = VolunteerSerializer(user, data=request.data, partial=True)
+        else:
+            return Response({"error": "User type not recognized."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Validate and save the updated data
+        if serializer.is_valid():
+            serializer.save()  # Save the updated user data
+            return Response({"message": "Profile updated successfully", "user_profile": serializer.data}, status=status.HTTP_200_OK)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
