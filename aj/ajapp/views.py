@@ -1660,3 +1660,57 @@ class UserProfileUpdateView(APIView):
             return Response({"message": "Profile updated successfully", "user_profile": serializer.data}, status=status.HTTP_200_OK)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+from django.db.models import Q
+
+class jobs_short(generics.ListAPIView):
+    authentication_classes = [CustomJWTAuthentication]  # Custom JWT authentication
+    permission_classes = [IsAuthenticated]
+    serializer_class = JobSerializer
+
+    def get(self, request, *args, **kwargs):
+        # Retrieve the user from the token
+        user = request.user  # This gets the authenticated user object from the token
+
+        if user:
+            user_code = user.code  # Use `user.code` as the `posted_by` value
+            
+            # Filter jobs posted by the user and with at least one shortlisted application
+            jobs = Job.objects.filter(
+                posted_by=user_code,
+                jobapplication__shortlisted_status=True  # Matches shortlisted applications
+            ).distinct()  # Ensures unique results
+
+            # Serialize the filtered job data
+            serializer = JobSerializer(jobs, many=True)
+            
+            # Return the serialized job data as a response
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response({"error": "User not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+from django.db.models import Q
+
+class jobs_on(generics.ListAPIView):
+    authentication_classes = [CustomJWTAuthentication]  # Custom JWT authentication
+    permission_classes = [IsAuthenticated]
+    serializer_class = JobSerializer
+
+    def get(self, request, *args, **kwargs):
+        # Retrieve the user from the token
+        user = request.user  # This gets the authenticated user object from the token
+
+        if user:
+            user_code = user.code  # Use `user.code` as the `posted_by` value
+            
+            # Filter jobs posted by the user and with at least one shortlisted application
+            jobs = Job.objects.filter(
+                posted_by=user_code,
+                jobapplication__onboarded_status=True  # Matches shortlisted applications
+            ).distinct()  # Ensures unique results
+
+            # Serialize the filtered job data
+            serializer = JobSerializer(jobs, many=True)
+            
+            # Return the serialized job data as a response
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response({"error": "User not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
