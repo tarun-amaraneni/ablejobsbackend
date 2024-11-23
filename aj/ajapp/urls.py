@@ -47,6 +47,9 @@ urlpatterns = [
     
     # Job application actions
     path('job_applications/<str:job_id>/', JobApplicationsLists.as_view(), name='job-applications-list'),
+    
+    path('onboarded_job_applications/<str:job_id>/', JobApplications_onboarded_Lists.as_view(), name='job-applications-onboardedlist'),
+    path('shortlisted_job_applications/<str:job_id>/', JobApplications_shortlisted_Lists.as_view(), name='job-applications-shortlistedlist'),
     path('shortlist_application/<str:application_code>/', ShortlistJobApplicationView.as_view(), name='shortlist-job-application'),
     path('onboard_application/<str:application_code>/', OnboardJobApplicationView.as_view(), name='onboard-job-application'),
     

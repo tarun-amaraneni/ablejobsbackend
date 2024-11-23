@@ -430,6 +430,7 @@ class Job(models.Model):
     skills = models.TextField()  # skills
     code = models.CharField(max_length=10, unique=True, blank=True)
     department = models.CharField(max_length=255)  # department
+    qualification_required=models.CharField(max_length=255)
     industry = models.CharField(max_length=255)  # industry
     work_mode = models.CharField(max_length=100)  # workmode (e.g., Remote, On-site, Hybrid)
     state = models.CharField(max_length=100)  # state

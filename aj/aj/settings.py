@@ -131,7 +131,7 @@ EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'saimuralilakkaraju98@gmail.com'  # Replace with your email
-EMAIL_HOST_PASSWORD = 'pwao zmdv zcrv kboc'  # Replace with your email password
+EMAIL_HOST_PASSWORD = 'ekqr nsji jhvx ixke'  # Replace with your email password
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
