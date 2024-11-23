@@ -326,10 +326,10 @@ class LoginView(generics.GenericAPIView):
                 "instalink": user.instalink,
                 "linkedinlink": user.linkedinlink,
                 "xlink": user.xlink,
-                "company_logo": '/api' + user.company_logo.url if user.company_logo else None,
-                "gst_file": '/api' + user.gst_file.url if user.gst_file else None,
-                "pan": '/api' + user.pan.url if user.pan else None,
-                "registration_certificate": '/api' + user.registration_certificate.url if user.registration_certificate else None,
+                "company_logo": 'http://3.86.53.72:8000/api' + user.company_logo.url if user.company_logo else None,
+                "gst_file": 'http://3.86.53.72:8000/api' + user.gst_file.url if user.gst_file else None,
+                "pan": 'http://3.86.53.72:8000/api' + user.pan.url if user.pan else None,
+                "registration_certificate": 'http://3.86.53.72:8000/api' + user.registration_certificate.url if user.registration_certificate else None,
                 "head_first_name": user.head_first_name,
                 "head_last_name": user.head_last_name,
                 "head_email": user.head_email,
@@ -350,7 +350,7 @@ class LoginView(generics.GenericAPIView):
                 "skills": user.skills,
                 "user_role": user.user_role,
                 "disability": user.disability,
-                "disability_certificate": '/api' + user.disability_certificate.url if user.disability_certificate else None,
+                "disability_certificate": 'http://3.86.53.72:8000/api' + user.disability_certificate.url if user.disability_certificate else None,
                 "availability_of_work": user.availability_of_work,
                 "languages_known": user.languages_known,
                 "willing_to_relocate": user.willing_to_relocate,
@@ -1145,13 +1145,95 @@ class JobApplicationsLists(APIView):
         # Return the list of application data with resumes
         return Response(applications_data, status=status.HTTP_200_OK)
 
+
     def get_full_url(self, relative_url):
         """
         Helper method to generate the full URL by prepending the domain and 'api/'.
         """
         return f"/api{relative_url}"  # Ensure 'SITE_URL' is set in your settings.py
 
+class JobApplications_shortlisted_Lists(APIView):
+    def get(self, request, job_id):
+        # Filter JobApplication by job_id (match it with job code) and shortlisted_status=1
+        applications = JobApplication.objects.filter(job__code=job_id, shortlisted_status=1)
 
+        # Check if any applications exist for the given job_id and shortlisted status
+        if not applications:
+            return Response({"error": "No shortlisted applications found for this job."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Prepare the list of application details to be returned
+        applications_data = []
+        for application in applications:
+            # Get the resume and video resume for the employee
+            try:
+                resume_upload = ResumeUpload.objects.get(employee=application.employee)
+                resume_url = self.get_full_url(resume_upload.resume.url) if resume_upload.resume else None
+                video_resume_url = self.get_full_url(resume_upload.video_resume.url) if resume_upload.video_resume else None
+            except ResumeUpload.DoesNotExist:
+                resume_url = None
+                video_resume_url = None
+
+            applications_data.append({
+                "application_code": application.code,
+                "applied_status": application.applied_status,
+                "shortlisted_status": application.shortlisted_status,
+                "onboarded_status": application.onboarded_status,
+                "employee_code": application.employee.code,  # Employee code for reference
+                "employee_name": f"{application.employee.first_name} {application.employee.last_name}",  # Employee full name
+                "job_title": application.job.job_title,  # Job title for reference
+                "resume_url": resume_url,  # Resume URL with full path
+                "video_resume_url": video_resume_url,  # Video resume URL with full path
+            })
+
+        # Return the list of application data with resumes
+        return Response(applications_data, status=status.HTTP_200_OK)
+    
+    def get_full_url(self, relative_url):
+        """
+        Helper method to generate the full URL by prepending the domain and 'api/'.
+        """
+        return f"/api{relative_url}"  # Ensure 'SITE_URL' is set in your settings.py
+class JobApplications_onboarded_Lists(APIView):
+    def get(self, request, job_id):
+        # Filter JobApplication by job_id (match it with job code) and shortlisted_status=1
+        applications = JobApplication.objects.filter(job__code=job_id, onboarded_status=1)
+
+        # Check if any applications exist for the given job_id and shortlisted status
+        if not applications:
+            return Response({"error": "No shortlisted applications found for this job."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Prepare the list of application details to be returned
+        applications_data = []
+        for application in applications:
+            # Get the resume and video resume for the employee
+            try:
+                resume_upload = ResumeUpload.objects.get(employee=application.employee)
+                resume_url = self.get_full_url(resume_upload.resume.url) if resume_upload.resume else None
+                video_resume_url = self.get_full_url(resume_upload.video_resume.url) if resume_upload.video_resume else None
+            except ResumeUpload.DoesNotExist:
+                resume_url = None
+                video_resume_url = None
+
+            applications_data.append({
+                "application_code": application.code,
+                "applied_status": application.applied_status,
+                "shortlisted_status": application.shortlisted_status,
+                "onboarded_status": application.onboarded_status,
+                "employee_code": application.employee.code,  # Employee code for reference
+                "employee_name": f"{application.employee.first_name} {application.employee.last_name}",  # Employee full name
+                "job_title": application.job.job_title,  # Job title for reference
+                "resume_url": resume_url,  # Resume URL with full path
+                "video_resume_url": video_resume_url,  # Video resume URL with full path
+            })
+
+        # Return the list of application data with resumes
+        return Response(applications_data, status=status.HTTP_200_OK)
+    
+    def get_full_url(self, relative_url):
+        """
+        Helper method to generate the full URL by prepending the domain and 'api/'.
+        """
+        return f"/api{relative_url}"  # Ensure 'SITE_URL' is set in your settings.py
 class ShortlistJobApplicationView(APIView):
     def put(self, request, application_code):
         # Try to find the job application based on the code
@@ -1192,6 +1274,7 @@ class ShortlistJobApplicationView(APIView):
             "application_code": application.code,
             "shortlisted_status": application.shortlisted_status
         }, status=status.HTTP_200_OK)
+    
 class OnboardJobApplicationView(APIView):
     def put(self, request, application_code):
         # Try to find the job application based on the code
