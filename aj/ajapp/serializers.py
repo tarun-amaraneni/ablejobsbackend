@@ -1,11 +1,22 @@
 from rest_framework import serializers
 from django.contrib.auth.hashers import make_password
 from .models import Employer, Employee, JobExperience, Education, Project, Job, Trainer, Volunteer
-
+import os
 # Employer Serializer
 class EmployerSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
-
+    def validate_profile_image(self, value):
+        if value:
+            # Check file size (e.g., 5MB limit)
+            if value.size > 5 * 1024 * 1024:
+                raise serializers.ValidationError("Image file too large ( > 5MB )")
+            
+            # Check file extension
+            valid_extensions = ['.jpg', '.jpeg', '.png']
+            ext = os.path.splitext(value.name)[1].lower()
+            if ext not in valid_extensions:
+                raise serializers.ValidationError("Unsupported file extension. Use jpg, jpeg or png")
+        return value
     class Meta:
         model = Employer
         fields = [
@@ -13,7 +24,7 @@ class EmployerSerializer(serializers.ModelSerializer):
             'location', 'fblink', 'instalink', 'linkedinlink', 'xlink',
             'company_logo', 'gst_file', 'pan', 'registration_certificate',
             'head_first_name', 'head_last_name', 'head_email', 'head_contact', 
-            'head_designation', 'password', 'company_size'
+            'head_designation', 'password', 'company_size','profile_image'
         ]
         extra_kwargs = {
             'verification_token': {'read_only': True},
