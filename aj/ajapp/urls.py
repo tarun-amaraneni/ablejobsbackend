@@ -47,6 +47,10 @@ urlpatterns = [
     path('onboarded_jobs/', OnboardedJobsView.as_view(), name='onboarded_jobs'),
     path('shortlisted_jobs/', ShortlistedJobsView.as_view(), name='shortlisted_jobs'),
     path('applied_jobs/', AppliedJobsView.as_view(), name='applied_jobs'),
+    path('employers_list/', EmployerListView.as_view(), name='list_employers'),
+    path('employees_list/', EmployeeListView.as_view(), name='list_employees'),
+    path('trainers_list', TrainerListView.as_view(), name='list_trainers'),
+    path('volunteers_list', VolunteerListView.as_view(), name='list_volunteers'),
     
     # Job application actions
     path('job_applications/<str:job_id>/', JobApplicationsLists.as_view(), name='job-applications-list'),
@@ -62,9 +66,10 @@ urlpatterns = [
     
     # File upload routes
     path('upload_resume/', ResumeUploadView.as_view(), name='upload_resume'),
-    
+    path('create_admin/', AdminCreateView.as_view(), name='create_admin'),
     path('userprofile_Update/', UserProfileUpdateView.as_view(), name='user_profile'),
     path('user_profile/', UserProfileView.as_view(), name='user_profile'),
+     path('upload-profile-image/', ProfileImageUploadView.as_view(), name='upload-profile-image'),
 ]
 
 # Static files for media in debug mode

@@ -531,3 +531,37 @@ def set_job_application_code(sender, instance, created, **kwargs):
         # Assuming the job code is generated like 'AJ<id>'
         instance.code = f'AJA{instance.id}'  # You can adjust this logic if needed
         instance.save()
+from django.db import models
+from ajapp.models import Employer, Employee, Trainer, Volunteer
+
+class UserProfile(models.Model):
+    user_choices = [
+        ('Employer', 'Employer'),
+        ('Employee', 'Employee'),
+        ('Trainer', 'Trainer'),
+        ('Volunteer', 'Volunteer'),
+    ]
+    
+    user_code = models.CharField(max_length=255)
+    user_type = models.CharField(max_length=20, choices=user_choices)
+    profile_image = models.ImageField(upload_to='profile_images/')
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    def __str__(self):
+        return f"{self.user_type} Profile for {self.user_code}"
+from django.db import models
+from django.contrib.auth.models import AbstractBaseUser
+
+class Admin(AbstractBaseUser):
+    email = models.EmailField(unique=True)
+    first_name = models.CharField(max_length=50)
+    last_name = models.CharField(max_length=50)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    code = models.CharField(max_length=20, unique=True, blank=True, null=True)
+
+    USERNAME_FIELD = 'email'
+
+    def __str__(self):
+        return self.email
