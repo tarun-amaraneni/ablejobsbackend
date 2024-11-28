@@ -124,7 +124,7 @@ class ProjectSerializer(serializers.ModelSerializer):
 
         return employee
 """
-class EmployeeSerializer(serializers.ModelSerializer):
+"""class EmployeeSerializer(serializers.ModelSerializer):
     job_experiences = JobExperienceSerializer(many=True)
     educations = EducationSerializer(many=True)
     projects = ProjectSerializer(many=True)
@@ -160,7 +160,226 @@ class EmployeeSerializer(serializers.ModelSerializer):
         for project_data in projects_data:
             Project.objects.create(employee=employee, **project_data)
 
+        return employee"""
+"""class EmployeeSerializer(serializers.ModelSerializer):
+    job_experiences = JobExperienceSerializer(many=True)
+    educations = EducationSerializer(many=True)
+    projects = ProjectSerializer(many=True)
+    password = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = Employee
+        fields = [
+            'first_name', 'last_name', 'email', 'mobile_number', 'country', 'state', 
+            'address', 'code', 'password', 'skills', 'disability', 
+            'availability_of_work', 'languages_known', 'willing_to_relocate', 
+            'job_experiences', 'educations', 'projects', 'is_active', 'verification_token'
+        ]
+        extra_kwargs = {
+            'verification_token': {'read_only': True},
+            'is_active': {'read_only': True},
+        }
+
+    def update(self, instance, validated_data):
+        # Update non-nested fields
+        instance.first_name = validated_data.get('first_name', instance.first_name)
+        instance.last_name = validated_data.get('last_name', instance.last_name)
+        instance.email = validated_data.get('email', instance.email)
+        instance.mobile_number = validated_data.get('mobile_number', instance.mobile_number)
+        instance.country = validated_data.get('country', instance.country)
+        instance.state = validated_data.get('state', instance.state)
+        instance.address = validated_data.get('address', instance.address)
+        instance.skills = validated_data.get('skills', instance.skills)
+        instance.disability = validated_data.get('disability', instance.disability)
+        instance.availability_of_work = validated_data.get('availability_of_work', instance.availability_of_work)
+        instance.languages_known = validated_data.get('languages_known', instance.languages_known)
+        instance.willing_to_relocate = validated_data.get('willing_to_relocate', instance.willing_to_relocate)
+
+        # Handle job experiences
+        job_experiences_data = validated_data.get('job_experiences', [])
+        if job_experiences_data:
+            existing_job_experiences = {je.id: je for je in instance.job_experiences.all()}
+            for job_data in job_experiences_data:
+                job_id = job_data.get('id')
+                if job_id:
+                    # Update existing job experience
+                    job_experience = existing_job_experiences.get(job_id)
+                    if job_experience:
+                        for key, value in job_data.items():
+                            setattr(job_experience, key, value)
+                        job_experience.save()
+                    else:
+                        # Create new job experience if the ID is not found
+                        JobExperience.objects.create(employee=instance, **job_data)
+                else:
+                    # Create new job experience if no ID is provided
+                    JobExperience.objects.create(employee=instance, **job_data)
+
+        # Handle educations
+        educations_data = validated_data.get('educations', [])
+        if educations_data:
+            existing_educations = {education.id: education for education in instance.educations.all()}
+            for education_data in educations_data:
+                education_id = education_data.get('id')
+                if education_id:
+                    # Update existing education
+                    education = existing_educations.get(education_id)
+                    if education:
+                        for key, value in education_data.items():
+                            setattr(education, key, value)
+                        education.save()
+                    else:
+                        # Create new education if the ID is not found
+                        Education.objects.create(employee=instance, **education_data)
+                else:
+                    # Create new education if no ID is provided
+                    Education.objects.create(employee=instance, **education_data)
+
+        # Handle projects
+        projects_data = validated_data.get('projects', [])
+        if projects_data:
+            existing_projects = {project.id: project for project in instance.projects.all()}
+            for project_data in projects_data:
+                project_id = project_data.get('id')
+                if project_id:
+                    # Update existing project
+                    project = existing_projects.get(project_id)
+                    if project:
+                        for key, value in project_data.items():
+                            setattr(project, key, value)
+                        project.save()
+                    else:
+                        # Create new project if the ID is not found
+                        Project.objects.create(employee=instance, **project_data)
+                else:
+                    # Create new project if no ID is provided
+                    Project.objects.create(employee=instance, **project_data)
+
+        # Save the instance (non-nested fields already saved)
+        instance.save()
+        return instance
+"""
+class EmployeeSerializer(serializers.ModelSerializer):
+    job_experiences = JobExperienceSerializer(many=True)
+    educations = EducationSerializer(many=True)
+    projects = ProjectSerializer(many=True)
+    password = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = Employee
+        fields = [
+            'first_name', 'last_name', 'email', 'mobile_number', 'country', 'state', 
+            'address', 'code', 'password', 'skills', 'disability', 
+            'availability_of_work', 'languages_known', 'willing_to_relocate', 
+            'job_experiences', 'educations', 'projects', 'is_active', 'verification_token'
+        ]
+        extra_kwargs = {
+            'verification_token': {'read_only': True},
+            'is_active': {'read_only': True},
+        }
+
+    def create(self, validated_data):
+        # Extract nested data
+        job_experiences_data = validated_data.pop('job_experiences', [])
+        educations_data = validated_data.pop('educations', [])
+        projects_data = validated_data.pop('projects', [])
+
+        # Create the employee instance
+        validated_data['password'] = make_password(validated_data['password'])
+        employee = Employee.objects.create(**validated_data)
+
+        # Handle job experiences
+        for job_data in job_experiences_data:
+            JobExperience.objects.create(employee=employee, **job_data)
+
+        # Handle educations
+        for education_data in educations_data:
+            Education.objects.create(employee=employee, **education_data)
+
+        # Handle projects
+        for project_data in projects_data:
+            Project.objects.create(employee=employee, **project_data)
+
         return employee
+
+    def update(self, instance, validated_data):
+        # Update non-nested fields
+        instance.first_name = validated_data.get('first_name', instance.first_name)
+        instance.last_name = validated_data.get('last_name', instance.last_name)
+        instance.email = validated_data.get('email', instance.email)
+        instance.mobile_number = validated_data.get('mobile_number', instance.mobile_number)
+        instance.country = validated_data.get('country', instance.country)
+        instance.state = validated_data.get('state', instance.state)
+        instance.address = validated_data.get('address', instance.address)
+        instance.skills = validated_data.get('skills', instance.skills)
+        instance.disability = validated_data.get('disability', instance.disability)
+        instance.availability_of_work = validated_data.get('availability_of_work', instance.availability_of_work)
+        instance.languages_known = validated_data.get('languages_known', instance.languages_known)
+        instance.willing_to_relocate = validated_data.get('willing_to_relocate', instance.willing_to_relocate)
+
+        # Handle job experiences
+        job_experiences_data = validated_data.get('job_experiences', [])
+        if job_experiences_data:
+            existing_job_experiences = {je.id: je for je in instance.job_experiences.all()}
+            for job_data in job_experiences_data:
+                job_id = job_data.get('id')
+                if job_id:
+                    # Update existing job experience
+                    job_experience = existing_job_experiences.get(job_id)
+                    if job_experience:
+                        for key, value in job_data.items():
+                            setattr(job_experience, key, value)
+                        job_experience.save()
+                    else:
+                        # Create new job experience if the ID is not found
+                        JobExperience.objects.create(employee=instance, **job_data)
+                else:
+                    # Create new job experience if no ID is provided
+                    JobExperience.objects.create(employee=instance, **job_data)
+
+        # Handle educations
+        educations_data = validated_data.get('educations', [])
+        if educations_data:
+            existing_educations = {education.id: education for education in instance.educations.all()}
+            for education_data in educations_data:
+                education_id = education_data.get('id')
+                if education_id:
+                    # Update existing education
+                    education = existing_educations.get(education_id)
+                    if education:
+                        for key, value in education_data.items():
+                            setattr(education, key, value)
+                        education.save()
+                    else:
+                        # Create new education if the ID is not found
+                        Education.objects.create(employee=instance, **education_data)
+                else:
+                    # Create new education if no ID is provided
+                    Education.objects.create(employee=instance, **education_data)
+
+        # Handle projects
+        projects_data = validated_data.get('projects', [])
+        if projects_data:
+            existing_projects = {project.id: project for project in instance.projects.all()}
+            for project_data in projects_data:
+                project_id = project_data.get('id')
+                if project_id:
+                    # Update existing project
+                    project = existing_projects.get(project_id)
+                    if project:
+                        for key, value in project_data.items():
+                            setattr(project, key, value)
+                        project.save()
+                    else:
+                        # Create new project if the ID is not found
+                        Project.objects.create(employee=instance, **project_data)
+                else:
+                    # Create new project if no ID is provided
+                    Project.objects.create(employee=instance, **project_data)
+
+        # Save the instance (non-nested fields already saved)
+        instance.save()
+        return instance
 
 # Reset Password Serializer
 class ResetPasswordSerializer(serializers.Serializer):
@@ -298,3 +517,15 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         elif isinstance(user, Employer):
             token['user_type'] = 'Employer'
         return token
+from rest_framework import serializers
+from .models import Admin  # Replace `your_app` with your app name
+from django.contrib.auth.hashers import make_password
+
+class AdminSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Admin
+        fields = ['email', 'first_name', 'last_name', 'password', 'is_active']
+
+    def validate_password(self, value):
+        # Encrypt the password
+        return make_password(value)

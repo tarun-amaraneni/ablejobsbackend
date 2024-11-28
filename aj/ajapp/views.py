@@ -1,4 +1,5 @@
-
+from django.conf import settings
+base_url = settings.BASE_URL
 from .imports import *
 def check_email_exists(email):
     if Employer.objects.filter(email=email).exists():
@@ -269,7 +270,7 @@ class VerifyVolunteerLinkView(generics.GenericAPIView):
 
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-class LoginView(generics.GenericAPIView):
+"""class LoginView(generics.GenericAPIView):
     def post(self, request):
         email = request.data.get('email')
         password = request.data.get('password')
@@ -322,10 +323,10 @@ class LoginView(generics.GenericAPIView):
                 "company_website": user.company_website,
                 "industry": user.industry,
                 "location": user.location,
-                "fblink": user.fblink,
-                "instalink": user.instalink,
+                
+                
                 "linkedinlink": user.linkedinlink,
-                "xlink": user.xlink,
+                
                 "company_logo": 'http://3.86.53.72:8000/api' + user.company_logo.url if user.company_logo else None,
                 "gst_file": 'http://3.86.53.72:8000/api' + user.gst_file.url if user.gst_file else None,
                 "pan": 'http://3.86.53.72:8000/api' + user.pan.url if user.pan else None,
@@ -433,6 +434,182 @@ class LoginView(generics.GenericAPIView):
         access_token = refresh.access_token
         access_token['user_type'] = user_type
         print(access_token['user_type'])
+        access_token['user_id'] = user.code
+        return Response({
+            "refresh": str(refresh),
+            "access": str(access_token),
+            "user": details
+        }, status=status.HTTP_200_OK)"""
+from django.conf import settings
+from rest_framework_simplejwt.tokens import RefreshToken
+
+class LoginView(generics.GenericAPIView):
+    def post(self, request):
+        email = request.data.get('email')
+        password = request.data.get('password')
+
+        # Check if the user is 'admin' and the password is 'admin@123'
+        admin = Admin.objects.filter(email=email).first()
+        if admin and admin.check_password(password):
+            if not admin.is_active:
+                return Response({"error": "Admin account is not active."}, status=status.HTTP_403_FORBIDDEN)
+            return self.generate_token_and_response(admin, is_admin=True)
+
+        # Try to authenticate as an Employer
+        employer = Employer.objects.filter(email=email).first()
+        if employer and employer.check_password(password):
+            if not employer.is_active:
+                return Response({"error": "Employer account is not active."}, status=status.HTTP_403_FORBIDDEN)
+            return self.generate_token_and_response(employer, is_employer=True)
+
+        # If Employer authentication fails, try to authenticate as an Employee
+        employee = Employee.objects.filter(email=email).first()
+        if employee and employee.check_password(password):
+            if not employee.is_active:
+                return Response({"error": "Employee account is not active."}, status=status.HTTP_403_FORBIDDEN)
+            return self.generate_token_and_response(employee, is_employee=True)
+
+        # If Employee authentication fails, try to authenticate as a Trainer
+        trainer = Trainer.objects.filter(email=email).first()
+        if trainer and trainer.check_password(password):
+            if not trainer.is_active:
+                return Response({"error": "Trainer account is not active."}, status=status.HTTP_403_FORBIDDEN)
+            return self.generate_token_and_response(trainer, is_trainer=True)
+
+        # If Trainer authentication fails, try to authenticate as a Volunteer
+        volunteer = Volunteer.objects.filter(email=email).first()
+        if volunteer and volunteer.check_password(password):
+            if not volunteer.is_active:
+                return Response({"error": "Volunteer account is not active."}, status=status.HTTP_403_FORBIDDEN)
+            return self.generate_token_and_response(volunteer, is_volunteer=True)
+
+        # If all authentication attempts fail
+        return Response({"error": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    def generate_token_and_response(self, user,is_admin=False, is_employer=False, is_employee=False, is_trainer=False, is_volunteer=False):
+        details = {
+            "email": user.email,
+            "is_active": user.is_active,
+        }
+
+        base_url = settings.BASE_URL  # Get the base URL from settings
+        if is_admin:
+            user_type = 'Admin'
+            details.update({
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "created_at": user.created_at,
+                "updated_at": user.updated_at,
+            })
+        if is_employer:
+            user_type = 'Employer'
+            details.update({
+                "id": user.code,
+                "company_name": user.company_name,
+                "company_contact": user.company_contact,
+                "company_size": user.company_size,
+                "company_website": user.company_website,
+                "industry": user.industry,
+                "location": user.location,
+                "linkedinlink": user.linkedinlink,
+                "company_logo": f'{base_url}' + user.company_logo.url if user.company_logo else None,
+                "gst_file": f'{base_url}' + user.gst_file.url if user.gst_file else None,
+                "pan": f'{base_url}' + user.pan.url if user.pan else None,
+                "registration_certificate": f'{base_url}' + user.registration_certificate.url if user.registration_certificate else None,
+                "head_first_name": user.head_first_name,
+                "head_last_name": user.head_last_name,
+                "head_email": user.head_email,
+                "head_contact": user.head_contact,
+                "head_designation": user.head_designation,
+                "user_role": user.user_role,
+                "last_login": user.last_login,
+            })
+        elif is_employee:
+            user_type = 'Employee'
+            details.update({
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "mobile_number": user.mobile_number,
+                "country": user.country,
+                "state": user.state,
+                "address": user.address,
+                "skills": user.skills,
+                "user_role": user.user_role,
+                "disability": user.disability,
+                "disability_certificate": f'{base_url}' + user.disability_certificate.url if user.disability_certificate else None,
+                "availability_of_work": user.availability_of_work,
+                "languages_known": user.languages_known,
+                "willing_to_relocate": user.willing_to_relocate,
+                "last_login": user.last_login,
+            })
+            details['job_experiences'] = [{
+                "job_role": exp.job_role,
+                "employment_type": exp.employment_type,
+                "company_name": exp.company_name,
+                "start_date": exp.start_date,
+                "end_date": exp.end_date,
+                "location": exp.location,
+                "location_type": exp.location_type,
+                "work_description": exp.work_description,
+            } for exp in user.job_experiences.all()]
+
+            details['educations'] = [{
+                "degree_level": edu.degree_level,
+                "college": edu.college,
+                "field_of_study": edu.field_of_study,
+                "start_date": edu.start_date,
+                "end_date": edu.end_date,
+                "percentage": edu.percentage,
+                "description": edu.description,
+            } for edu in user.educations.all()]
+
+            details['projects'] = [{
+                "project_title": proj.project_title,
+                "project_status": proj.project_status,
+                "project_description": proj.project_description,
+                "start_date": proj.start_date,
+                "end_date": proj.end_date,
+            } for proj in user.projects.all()]
+
+        elif is_trainer:
+            user_type = 'Trainer'
+            details.update({
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "mobile_number": user.mobile_number,
+                "user_role": user.user_role,
+                "address": user.address,
+                "willing_to_relocate": user.willing_to_relocate,
+                "languages_known": user.languages_known,
+                "qualification": user.qualification,
+                "availability_of_work": user.availability_of_work,
+                "experience": user.experience,
+                "training_subject": user.training_subject,
+                "skills": user.skills,
+                "verification_token": str(user.verification_token),
+                "code": user.code,
+                "last_login": user.last_login,
+            })
+        elif is_volunteer:
+            user_type = 'Volunteer'
+            details.update({
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "mobile_number": user.mobile_number,
+                "state": user.state,
+                "address": user.address,
+                "no_of_hours": user.no_of_hours,
+                "purpose": user.purpose,
+                "user_role": user.user_role,
+                "availability_of_work": user.availability_of_work,
+                "verification_token": str(user.verification_token),
+                "code": user.code,
+                "last_login": user.last_login,
+            })
+
+        refresh = RefreshToken.for_user(user)
+        access_token = refresh.access_token
+        access_token['user_type'] = user_type
         access_token['user_id'] = user.code
         return Response({
             "refresh": str(refresh),
@@ -801,7 +978,7 @@ class ResumeUploadView(APIView):
     def get_full_url(self, file_path):
         # Assuming your API is accessible at http://127.0.0.1:8000/api/ or your domain
         # Add your base URL here, e.g., 'http://127.0.0.1:8000/api/'
-        base_url = 'http://127.0.0.1:8000/api'
+        base_url = 'http://3.86.53.72:8000/api'
         return base_url + file_path + "?api=true"  # Append ?api=true to the URL
 
 
@@ -1504,6 +1681,7 @@ class UserProfileView(APIView):
         Retrieve the profile of the authenticated user based on the JWT token.
         """
         user = request.user  # Get the authenticated user from the request
+        user_profile = UserProfile.objects.filter(user_code=user.code).first()
 
         # Check if user is of type Employer
         if isinstance(user, Employer):
@@ -1521,10 +1699,10 @@ class UserProfileView(APIView):
                 "instalink": user.instalink,
                 "linkedinlink": user.linkedinlink,
                 "xlink": user.xlink,
-                "company_logo": '/api' + user.company_logo.url if user.company_logo else None,
-                "gst_file": '/api' + user.gst_file.url if user.gst_file else None,
-                "pan": '/api' + user.pan.url if user.pan else None,
-                "registration_certificate": '/api' + user.registration_certificate.url if user.registration_certificate else None,
+                "company_logo": f'{base_url}' + user.company_logo.url if user.company_logo else None,
+                "gst_file": f'{base_url}' + user.gst_file.url if user.gst_file else None,
+                "pan": f'{base_url}'+ user.pan.url if user.pan else None,
+                "registration_certificate": f'{base_url}'+ user.registration_certificate.url if user.registration_certificate else None,
                 "head_first_name": user.head_first_name,
                 "head_last_name": user.head_last_name,
                 "head_email": user.head_email,
@@ -1532,6 +1710,8 @@ class UserProfileView(APIView):
                 "head_designation": user.head_designation,
                 "user_role": user.user_role,
                 "last_login": user.last_login,
+                "profile_image": f'{base_url}' + user_profile.profile_image.url if user_profile and user_profile.profile_image else None  # Add profile image
+            
             }
         # Check if user is of type Employee
         elif isinstance(user, Employee):
@@ -1546,7 +1726,7 @@ class UserProfileView(APIView):
                 "skills": user.skills,
                 "user_role": user.user_role,
                 "disability": user.disability,
-                "disability_certificate": '/api' + user.disability_certificate.url if user.disability_certificate else None,
+                "disability_certificate": f'{base_url}' + user.disability_certificate.url if user.disability_certificate else None,
                 "availability_of_work": user.availability_of_work,
                 "languages_known": user.languages_known,
                 "willing_to_relocate": user.willing_to_relocate,
@@ -1660,3 +1840,121 @@ class UserProfileUpdateView(APIView):
             return Response({"message": "Profile updated successfully", "user_profile": serializer.data}, status=status.HTTP_200_OK)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework_simplejwt.tokens import AccessToken
+from rest_framework.permissions import IsAuthenticated
+from ajapp.models import Employer, Employee, Trainer, Volunteer
+from .models import UserProfile
+from .authentication import CustomJWTAuthentication
+
+class ProfileImageUploadView(APIView):
+    authentication_classes = [CustomJWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        """
+        Upload a profile image for the authenticated user.
+        """
+        user = request.user
+        token = request.headers.get('Authorization').split(' ')[1]
+
+        try:
+            # Decode the token to get user details
+            access_token = AccessToken(token)
+            user_type = access_token.get('user_type')
+            user_id = access_token.get('user_id')
+
+            # Fetch the user based on the token
+            if user_type == 'Employer':
+                user = Employer.objects.filter(code=user_id).first()
+            elif user_type == 'Employee':
+                user = Employee.objects.filter(code=user_id).first()
+            elif user_type == 'Trainer':
+                user = Trainer.objects.filter(code=user_id).first()
+            elif user_type == 'Volunteer':
+                user = Volunteer.objects.filter(code=user_id).first()
+
+            if not user:
+                return Response({"error": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+
+            # Check if an image is provided in the request data
+            if 'image' not in request.FILES:
+                return Response({"error": "No image provided."}, status=status.HTTP_400_BAD_REQUEST)
+
+            image = request.FILES['image']
+            
+            # Create or update the user profile image
+            user_profile, created = UserProfile.objects.update_or_create(
+                user_code=user.code, 
+                user_type=user_type,
+                defaults={'profile_image': image}
+            )
+
+            return Response({
+                "message": "Profile image uploaded successfully.",
+                "profile_image_url":f'{base_url}'+ user_profile.profile_image.url
+            }, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from .models import Admin  # Replace with the correct import path
+from .serializers import AdminSerializer  # Replace with the correct import path
+
+class AdminCreateView(APIView):
+    def post(self, request):
+        serializer = AdminSerializer(data=request.data)
+        if serializer.is_valid():
+            admin = serializer.save()
+            return Response({
+                "message": "Admin created successfully",
+                "admin_id": admin.id,
+                "email": admin.email
+            }, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework import status
+from .models import Employer, Employee, Trainer, Volunteer  # Adjust import paths
+from .serializers import (
+    EmployerSerializer, EmployeeSerializer, TrainerSerializer, VolunteerSerializer,
+)
+
+class EmployerListView(APIView):
+    
+
+    def get(self, request):
+        employers = Employer.objects.all()
+        serializer = EmployerSerializer(employers, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class EmployeeListView(APIView):
+    
+    def get(self, request):
+        employees = Employee.objects.all()
+        serializer = EmployeeSerializer(employees, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class TrainerListView(APIView):
+    
+
+    def get(self, request):
+        trainers = Trainer.objects.all()
+        serializer = TrainerSerializer(trainers, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class VolunteerListView(APIView):
+     
+
+    def get(self, request):
+        volunteers = Volunteer.objects.all()
+        serializer = VolunteerSerializer(volunteers, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
