@@ -326,7 +326,7 @@ class VerifyVolunteerLinkView(generics.GenericAPIView):
                 
                 
                 "linkedinlink": user.linkedinlink,
-                
+                "profile_image": 'http://3.86.53.72:8000/api' + user.profile_image.url if user.profile_image else None,  # Added this line
                 "company_logo": 'http://3.86.53.72:8000/api' + user.company_logo.url if user.company_logo else None,
                 "gst_file": 'http://3.86.53.72:8000/api' + user.gst_file.url if user.gst_file else None,
                 "pan": 'http://3.86.53.72:8000/api' + user.pan.url if user.pan else None,
@@ -1419,38 +1419,43 @@ class ShortlistJobApplicationView(APIView):
         except JobApplication.DoesNotExist:
             return Response({"error": "Application not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        # Check if already shortlisted
-        if application.shortlisted_status:
-            return Response({"message": "Already shortlisted."}, status=status.HTTP_200_OK)
+        # Get the activation status from the request data
+        shortlisted_status = request.data.get("shortlisted_status")
 
-        # Update the shortlisted_status to True
-        application.shortlisted_status = True
+        if shortlisted_status is None:
+            return Response({"error": "shortlisted_status is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Update the shortlisted_status
+        application.shortlisted_status = shortlisted_status
         application.save()
 
-        # Get the employee associated with the job application
-        employee = application.employee
+        # If switching to True, send a congratulatory email
+        if shortlisted_status:
+            employee = application.employee
+            company_name = application.job.company_name
 
-        # Get the company details from the job model
-        company_name = application.job.company_name
-        
+            # Send a congratulatory email to the employee
+            subject = "Congratulations! You have been shortlisted."
+            message = f"Dear {employee.first_name} {employee.last_name},\n\n" \
+                      f"Congratulations! You have been shortlisted for the position of {application.job.job_title}.\n\n" \
+                      f"Your application code is: {application.code}\n\n" \
+                      f"Company: {company_name}\n" \
+                      f"Best regards,\nThe Team"
+            from_email = settings.DEFAULT_FROM_EMAIL  # Or your sender email
 
-        # Send a congratulatory email to the employee
-        subject = "Congratulations! You have been shortlisted."
-        message = f"Dear {employee.first_name} {employee.last_name},\n\n" \
-                  f"Congratulations! You have been shortlisted for the position of {application.job.job_title}.\n\n" \
-                  f"Your application code is: {application.code}\n\n" \
-                  f"Company: {company_name}\n" \
-                  f"Best regards,\nThe Team"
-        from_email = settings.DEFAULT_FROM_EMAIL  # Or your sender email
+            # Send the email
+            send_mail(subject, message, from_email, [employee.email])
 
-        # Send the email
-        send_mail(subject, message, from_email, [employee.email])
+            response_message = "Application successfully shortlisted and email sent."
+        else:
+            response_message = "Shortlisted status set to False."
 
         return Response({
-            "message": "Application successfully shortlisted and email sent.",
+            "message": response_message,
             "application_code": application.code,
             "shortlisted_status": application.shortlisted_status
         }, status=status.HTTP_200_OK)
+
     
 class OnboardJobApplicationView(APIView):
     def put(self, request, application_code):
@@ -1840,6 +1845,7 @@ class UserProfileUpdateView(APIView):
             return Response({"message": "Profile updated successfully", "user_profile": serializer.data}, status=status.HTTP_200_OK)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -1958,3 +1964,59 @@ class VolunteerListView(APIView):
         volunteers = Volunteer.objects.all()
         serializer = VolunteerSerializer(volunteers, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+=======
+from django.db.models import Q
+
+class jobs_short(generics.ListAPIView):
+    authentication_classes = [CustomJWTAuthentication]  # Custom JWT authentication
+    permission_classes = [IsAuthenticated]
+    serializer_class = JobSerializer
+
+    def get(self, request, *args, **kwargs):
+        # Retrieve the user from the token
+        user = request.user  # This gets the authenticated user object from the token
+
+        if user:
+            user_code = user.code  # Use `user.code` as the `posted_by` value
+            
+            # Filter jobs posted by the user and with at least one shortlisted application
+            jobs = Job.objects.filter(
+                posted_by=user_code,
+                jobapplication__shortlisted_status=True  # Matches shortlisted applications
+            ).distinct()  # Ensures unique results
+
+            # Serialize the filtered job data
+            serializer = JobSerializer(jobs, many=True)
+            
+            # Return the serialized job data as a response
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response({"error": "User not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+from django.db.models import Q
+
+class jobs_on(generics.ListAPIView):
+    authentication_classes = [CustomJWTAuthentication]  # Custom JWT authentication
+    permission_classes = [IsAuthenticated]
+    serializer_class = JobSerializer
+
+    def get(self, request, *args, **kwargs):
+        # Retrieve the user from the token
+        user = request.user  # This gets the authenticated user object from the token
+
+        if user:
+            user_code = user.code  # Use `user.code` as the `posted_by` value
+            
+            # Filter jobs posted by the user and with at least one shortlisted application
+            jobs = Job.objects.filter(
+                posted_by=user_code,
+                jobapplication__onboarded_status=True  # Matches shortlisted applications
+            ).distinct()  # Ensures unique results
+
+            # Serialize the filtered job data
+            serializer = JobSerializer(jobs, many=True)
+            
+            # Return the serialized job data as a response
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response({"error": "User not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+

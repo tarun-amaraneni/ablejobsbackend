@@ -49,7 +49,7 @@ class Employer(AbstractBaseUser, PermissionsMixin):
     registration_certificate = models.FileField(upload_to='documents/certificates/', blank=True, null=True)
     head_designation = models.CharField(max_length=255, blank=True)
     last_login = models.DateTimeField(auto_now=True, null=True)
-
+    profile_image = models.ImageField(upload_to='employer_profiles/', blank=True, null=True)
     USERNAME_FIELD = 'email'  # Setting the unique identifier as email
     REQUIRED_FIELDS = ['company_name']
 
