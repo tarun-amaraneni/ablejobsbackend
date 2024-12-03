@@ -500,6 +500,7 @@ class LoginView(generics.GenericAPIView):
                 "last_name": user.last_name,
                 "created_at": user.created_at,
                 "updated_at": user.updated_at,
+                "user_role": 'Admin',
             })
         if is_employer:
             user_type = 'Employer'
@@ -1728,6 +1729,7 @@ class UserProfileView(APIView):
                 "country": user.country,
                 "state": user.state,
                 "address": user.address,
+                "profile_image": f'{base_url}' + user_profile.profile_image.url if user_profile and user_profile.profile_image else None,
                 "skills": user.skills,
                 "user_role": user.user_role,
                 "disability": user.disability,
@@ -1775,6 +1777,7 @@ class UserProfileView(APIView):
                 "mobile_number": user.mobile_number,
                 "user_role": user.user_role,
                 "address": user.address,
+                "profile_image": f'{base_url}' + user_profile.profile_image.url if user_profile and user_profile.profile_image else None,
                 "willing_to_relocate": user.willing_to_relocate,
                 "languages_known": user.languages_known,
                 "qualification": user.qualification,
@@ -1797,6 +1800,7 @@ class UserProfileView(APIView):
                 "state": user.state,
                 "address": user.address,
                 "no_of_hours": user.no_of_hours,
+                "profile_image": f'{base_url}' + user_profile.profile_image.url if user_profile and user_profile.profile_image else None,
                 "purpose": user.purpose,
                 "user_role": user.user_role,
                 "availability_of_work": user.availability_of_work,
@@ -1931,40 +1935,108 @@ from .serializers import (
     EmployerSerializer, EmployeeSerializer, TrainerSerializer, VolunteerSerializer,
 )
 
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from .models import Employer
+from .serializers import EmployerSerializer
+from django.http import JsonResponse
+
 class EmployerListView(APIView):
-    
 
     def get(self, request):
         employers = Employer.objects.all()
-        serializer = EmployerSerializer(employers, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        base_url = request.build_absolute_uri('/')[:-1]  # Get the base URL
+
+        employer_data = []
+        for employer in employers:
+            employer_data.append({
+                "company_name": employer.company_name,
+                "company_contact": employer.company_contact,
+                "email": employer.email,
+                "company_website": employer.company_website,
+                "industry": employer.industry,
+                "location": employer.location,
+                "fblink": employer.fblink,
+                "instalink": employer.instalink,
+                "linkedinlink": employer.linkedinlink,
+                "xlink": employer.xlink,
+                "company_logo": f"{base_url}{employer.company_logo.url}" if employer.company_logo else None,
+                "gst_file": f"{base_url}{employer.gst_file.url}" if employer.gst_file else None,
+                "pan": f"{base_url}{employer.pan.url}" if employer.pan else None,
+                "registration_certificate": f"{base_url}{employer.registration_certificate.url}" if employer.registration_certificate else None,
+                "head_first_name": employer.head_first_name,
+                "head_last_name": employer.head_last_name,
+                "head_email": employer.head_email,
+                "head_contact": employer.head_contact,
+                "head_designation": employer.head_designation,
+                "company_size": employer.company_size,
+                "code": employer.code,  # Assuming the `code` field exists in your model
+            })
+
+        return JsonResponse(employer_data, safe=False, status=200)
+
 
 
 class EmployeeListView(APIView):
     
     def get(self, request):
         employees = Employee.objects.all()
-        serializer = EmployeeSerializer(employees, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        base_url = request.build_absolute_uri('/')[:-1]  # Get the base URL
 
+        # Serialize the data
+        serializer = EmployeeSerializer(employees, many=True, context={'request': request})
+        employee_data = serializer.data
+
+        # Add base URL to media fields
+        for employee in employee_data:
+            if employee.get('resume'):
+                employee['resume'] = f"{base_url}{employee['resume']}"
+            # Add other media fields similarly if required
+
+        return Response(employee_data, status=status.HTTP_200_OK)
 
 class TrainerListView(APIView):
     
-
     def get(self, request):
         trainers = Trainer.objects.all()
-        serializer = TrainerSerializer(trainers, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        base_url = request.build_absolute_uri('/')[:-1]  # Get the base URL
 
+        # Serialize the data
+        serializer = TrainerSerializer(trainers, many=True, context={'request': request})
+        trainer_data = serializer.data
 
+        # Add base URL to media fields
+        for trainer in trainer_data:
+            if trainer.get('aadhaar_card'):
+                trainer['aadhaar_card'] = {trainer['aadhaar_card']}
+            if trainer.get('pan_card'):
+                trainer['pan_card'] = f"{base_url}{trainer['pan_card']}"
+            if trainer.get('resume'):
+                trainer['resume'] = {trainer['resume']}
+
+        return Response(trainer_data, status=status.HTTP_200_OK)
 class VolunteerListView(APIView):
-     
-
+    
     def get(self, request):
         volunteers = Volunteer.objects.all()
-        serializer = VolunteerSerializer(volunteers, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-=======
+        base_url = request.build_absolute_uri('/')[:-1]  # Get the base URL
+
+        # Serialize the data
+        serializer = VolunteerSerializer(volunteers, many=True, context={'request': request})
+        volunteer_data = serializer.data
+
+        # Add base URL to media fields
+        for volunteer in volunteer_data:
+            if volunteer.get('aadhaar_card'):
+                volunteer['aadhaar_card'] = f"{base_url}{volunteer['aadhaar_card']}"
+            if volunteer.get('pan_card'):
+                volunteer['pan_card'] = f"{base_url}{volunteer['pan_card']}"
+            if volunteer.get('resume'):
+                volunteer['resume'] = f"{base_url}{volunteer['resume']}"
+
+        return Response(volunteer_data, status=status.HTTP_200_OK)
+
 from django.db.models import Q
 
 class jobs_short(generics.ListAPIView):
@@ -2020,3 +2092,75 @@ class jobs_on(generics.ListAPIView):
 
         return Response({"error": "User not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
 
+from django.http import JsonResponse
+from rest_framework.views import APIView
+from rest_framework import status
+
+from django.http import JsonResponse
+from rest_framework.views import APIView
+from rest_framework.parsers import JSONParser
+from rest_framework import status
+
+class AemployerJobsView(APIView):
+    def post(self, request):
+        # Parse the JSON body
+        try:
+            data = JSONParser().parse(request)
+            code = data.get('code')
+        except Exception as e:
+            return JsonResponse(
+                {"error": "Invalid JSON data."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not code:
+            return JsonResponse(
+                {"error": "The 'code' field is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Check if the employer exists with the provided code
+        try:
+            employer = Employer.objects.get(code=code)
+        except Employer.DoesNotExist:
+            return JsonResponse(
+                {"error": "Employer with the given code does not exist."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        # Fetch jobs posted by the employer
+        jobs = Job.objects.filter(posted_by=employer.code)
+        if not jobs.exists():
+            return JsonResponse(
+                {"message": "No jobs posted by this employer."},
+                status=status.HTTP_200_OK
+            )
+
+        base_url = request.build_absolute_uri('/')[:-1]  # Get the base URL
+        jobs_data = []
+
+        for job in jobs:
+            jobs_data.append({
+                "job_title": job.job_title,
+                "company_name": job.company_name,
+                "employment_type": job.employment_type,
+                "skills": job.skills,
+                "code": job.code,
+                "department": job.department,
+                "qualification_required": job.qualification_required,
+                "industry": job.industry,
+                "work_mode": job.work_mode,
+                "state": job.state,
+                "location": job.location,
+                "description": job.description,
+                "salary_offered": str(job.salary_offered),
+                "disability_eligible": job.disability_eligible,
+                "experience_required": job.experience_required,
+                "company_website": job.company_website,
+                "number_of_positions": job.number_of_positions,
+                "notice_period": job.notice_period,
+                "activation_status": job.activation_status,
+                "posted_by": job.posted_by,
+            })
+
+        return JsonResponse(jobs_data, safe=False, status=status.HTTP_200_OK)
