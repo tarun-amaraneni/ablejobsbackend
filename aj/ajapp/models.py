@@ -421,7 +421,7 @@ class Volunteer(AbstractBaseUser, PermissionsMixin):
 # Job Model
 from django.db import models
 from django.utils import timezone
-
+from django.utils.timezone import now
 class Job(models.Model):
     
     job_title = models.CharField(max_length=255)  # jobtitle
@@ -443,8 +443,9 @@ class Job(models.Model):
     number_of_positions = models.IntegerField()  # no of positions
     notice_period = models.CharField(max_length=100)  # noticeperiod
     activation_status = models.BooleanField(default=True)
-
     posted_by = models.CharField(max_length=255, null=True, blank=True)
+    posted_date = models.DateField(auto_now_add=True)
+    
 
 
     def __str__(self):

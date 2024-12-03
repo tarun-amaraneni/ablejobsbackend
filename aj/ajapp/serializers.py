@@ -5,18 +5,7 @@ import os
 # Employer Serializer
 class EmployerSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
-    def validate_profile_image(self, value):
-        if value:
-            # Check file size (e.g., 5MB limit)
-            if value.size > 5 * 1024 * 1024:
-                raise serializers.ValidationError("Image file too large ( > 5MB )")
-            
-            # Check file extension
-            valid_extensions = ['.jpg', '.jpeg', '.png']
-            ext = os.path.splitext(value.name)[1].lower()
-            if ext not in valid_extensions:
-                raise serializers.ValidationError("Unsupported file extension. Use jpg, jpeg or png")
-        return value
+    
     class Meta:
         model = Employer
         fields = [
@@ -24,11 +13,15 @@ class EmployerSerializer(serializers.ModelSerializer):
             'location', 'fblink', 'instalink', 'linkedinlink', 'xlink',
             'company_logo', 'gst_file', 'pan', 'registration_certificate',
             'head_first_name', 'head_last_name', 'head_email', 'head_contact', 
-            'head_designation', 'password', 'company_size','profile_image'
+            'head_designation', 'password', 'company_size'
         ]
         extra_kwargs = {
             'verification_token': {'read_only': True},
-            'is_active': {'read_only': True}
+            'is_active': {'read_only': True},
+            'gst_file': {'required': False},
+            'pan': {'required': False},
+            'registration_certificate': {'required': False},
+            'company_logo': {'required': False},
         }
 
     def create(self, validated_data):
@@ -438,7 +431,8 @@ from .models import Job
 class JobSerializer(serializers.ModelSerializer):
     class Meta:
         model = Job
-        fields = '__all__'  # Ensure posted_by is included here
+        fields = '__all__'  
+        read_only_fields = ['posted_date']# Ensure posted_by is included here
 
     # If you are overriding the `create` method, ensure that posted_by is not being excluded
     def create(self, validated_data):

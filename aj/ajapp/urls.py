@@ -49,9 +49,9 @@ urlpatterns = [
     path('applied_jobs/', AppliedJobsView.as_view(), name='applied_jobs'),
     path('employers_list/', EmployerListView.as_view(), name='list_employers'),
     path('employees_list/', EmployeeListView.as_view(), name='list_employees'),
-    path('trainers_list', TrainerListView.as_view(), name='list_trainers'),
-    path('volunteers_list', VolunteerListView.as_view(), name='list_volunteers'),
-    
+    path('trainers_list/', TrainerListView.as_view(), name='list_trainers'),
+    path('volunteers_list/', VolunteerListView.as_view(), name='list_volunteers'),
+    path('A_employerJobsView/', AemployerJobsView.as_view(), name='A_employerJobsView'),
     # Job application actions
     path('job_applications/<str:job_id>/', JobApplicationsLists.as_view(), name='job-applications-list'),
     
