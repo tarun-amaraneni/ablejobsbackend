@@ -1316,8 +1316,8 @@ class JobApplicationsLists(APIView):
                 "employee_code": application.employee.code,  # Employee code for reference
                 "employee_name": f"{application.employee.first_name} {application.employee.last_name}",  # Employee full name
                 "job_title": application.job.job_title,  # Job title for reference
-                "resume_url": resume_url,  # Resume URL with full path
-                "video_resume_url": video_resume_url,  # Video resume URL with full path
+                "resume_url": f'{base_url}' + resume_url,  # Resume URL with full path
+                "video_resume_url": f'{base_url}'+video_resume_url,  # Video resume URL with full path
             })
 
         # Return the list of application data with resumes
@@ -1950,6 +1950,7 @@ class EmployerListView(APIView):
 
         employer_data = []
         for employer in employers:
+            
             employer_data.append({
                 "company_name": employer.company_name,
                 "company_contact": employer.company_contact,
@@ -1984,17 +1985,43 @@ class EmployeeListView(APIView):
         employees = Employee.objects.all()
         base_url = request.build_absolute_uri('/')[:-1]  # Get the base URL
 
-        # Serialize the data
+        # Serialize the employee data
         serializer = EmployeeSerializer(employees, many=True, context={'request': request})
         employee_data = serializer.data
 
-        # Add base URL to media fields
+        # Add resume and video_resume URLs to employee data
         for employee in employee_data:
-            if employee.get('resume'):
-                employee['resume'] = f"{base_url}{employee['resume']}"
-            # Add other media fields similarly if required
+            employee_code = employee.get('code')  # Assuming 'code' exists in serialized data
+            if employee_code:
+                try:
+                    # Find the matched employee by code
+                    matched_employee = Employee.objects.get(code=employee_code)
+
+                    # Add employee ID to the response
+                    employee['id'] = f"{matched_employee.id}"
+                    print(matched_employee.id)
+
+                    # Fetch the associated resume for the matched employee
+                    try:
+                        resume_upload = ResumeUpload.objects.get(employee=matched_employee.id)
+                        employee['resume'] = f"{base_url}{resume_upload.resume.url}" if resume_upload.resume else None
+                        employee['video_resume'] = f"{base_url}{resume_upload.video_resume.url}" if resume_upload.video_resume else None
+                    except ResumeUpload.DoesNotExist:
+                        employee['resume'] = None
+                        employee['video_resume'] = None
+
+                except Employee.DoesNotExist:
+                    employee['id'] = "Unknown"  # Fallback in case no match is found
+                    employee['resume'] = None
+                    employee['video_resume'] = None
+            else:
+                employee['id'] = "No Code Provided"
+                employee['resume'] = None
+                employee['video_resume'] = None
 
         return Response(employee_data, status=status.HTTP_200_OK)
+
+
 
 class TrainerListView(APIView):
     
@@ -2011,9 +2038,9 @@ class TrainerListView(APIView):
             if trainer.get('aadhaar_card'):
                 trainer['aadhaar_card'] = {trainer['aadhaar_card']}
             if trainer.get('pan_card'):
-                trainer['pan_card'] = f"{base_url}{trainer['pan_card']}"
+                trainer['pan_card'] = trainer['pan_card']
             if trainer.get('resume'):
-                trainer['resume'] = {trainer['resume']}
+                trainer['resume'] = str(trainer['resume'])
 
         return Response(trainer_data, status=status.HTTP_200_OK)
 class VolunteerListView(APIView):
@@ -2161,6 +2188,7 @@ class AemployerJobsView(APIView):
                 "notice_period": job.notice_period,
                 "activation_status": job.activation_status,
                 "posted_by": job.posted_by,
+                "posted_date":job.posted_date
             })
 
         return JsonResponse(jobs_data, safe=False, status=status.HTTP_200_OK)
