@@ -1,0 +1,20 @@
+[0;1;32m●[0m gunicorn_ablejobs.service - gunicorn daemon for ABLE_JOBS_BACKEND Django project
+     Loaded: loaded (]8;;file://srv640966/etc/systemd/system/gunicorn_ablejobs.service/etc/systemd/system/gunicorn_ablejobs.service]8;;; [0;1;32menabled[0m; preset: [0;1;32menabled[0m)
+     Active: [0;1;32mactive (running)[0m since Sat 2025-11-29 11:26:54 UTC; 6s ago
+   Main PID: 2567723 (gunicorn)
+      Tasks: 4 (limit: 9485)
+     Memory: 106.1M (peak: 106.3M)
+        CPU: 787ms
+     CGroup: /system.slice/gunicorn_ablejobs.service
+             ├─[0;38;5;245m2567723 /root/Downloads/ABLE_JOBS_BACKEND/venv/bin/python3 /root/Downloads/ABLE_JOBS_BACKEND/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 aj.wsgi:application[0m
+             ├─[0;38;5;245m2567809 /root/Downloads/ABLE_JOBS_BACKEND/venv/bin/python3 /root/Downloads/ABLE_JOBS_BACKEND/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 aj.wsgi:application[0m
+             ├─[0;38;5;245m2567817 /root/Downloads/ABLE_JOBS_BACKEND/venv/bin/python3 /root/Downloads/ABLE_JOBS_BACKEND/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 aj.wsgi:application[0m
+             └─[0;38;5;245m2567818 /root/Downloads/ABLE_JOBS_BACKEND/venv/bin/python3 /root/Downloads/ABLE_JOBS_BACKEND/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 aj.wsgi:application[0m
+
+Nov 29 11:26:54 srv640966 systemd[1]: Started gunicorn_ablejobs.service - gunicorn daemon for ABLE_JOBS_BACKEND Django project.
+Nov 29 11:26:54 srv640966 gunicorn[2567723]: [2025-11-29 11:26:54 +0000] [2567723] [INFO] Starting gunicorn 23.0.0
+Nov 29 11:26:54 srv640966 gunicorn[2567723]: [2025-11-29 11:26:54 +0000] [2567723] [INFO] Listening at: http://127.0.0.1:8000 (2567723)
+Nov 29 11:26:54 srv640966 gunicorn[2567723]: [2025-11-29 11:26:54 +0000] [2567723] [INFO] Using worker: sync
+Nov 29 11:26:54 srv640966 gunicorn[2567809]: [2025-11-29 11:26:54 +0000] [2567809] [INFO] Booting worker with pid: 2567809
+Nov 29 11:26:54 srv640966 gunicorn[2567817]: [2025-11-29 11:26:54 +0000] [2567817] [INFO] Booting worker with pid: 2567817
+Nov 29 11:26:54 srv640966 gunicorn[2567818]: [2025-11-29 11:26:54 +0000] [2567818] [INFO] Booting worker with pid: 2567818

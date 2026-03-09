@@ -11,7 +11,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
 from pathlib import Path
-
+import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-e1z@@3+ebv7=w0!59z7dco(!sl+3%%h0@h=ns2%1k^vs3awmfu
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["3.86.53.72","127.0.0.1",'0.0.0.0','148.135.136.60']
+ALLOWED_HOSTS = ["3.86.53.72","127.0.0.1",'0.0.0.0','api.ablejobshub.com','148.135.136.60']
 
 
 # Application definition
@@ -132,8 +132,8 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'saimuralilakkaraju98@gmail.com'  # Replace with your email
-EMAIL_HOST_PASSWORD = 'ekqr nsji jhvx ixke'  # Replace with your email password
+EMAIL_HOST_USER = 'genesisits369@gmail.com'  # Replace with your email
+EMAIL_HOST_PASSWORD = 'rcrd wgjv kvdm lkgc'  # Replace with your email password
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -156,7 +156,7 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
     'TOKEN_OBTAIN_SERIALIZER': 'ajapp.serializers.CustomTokenObtainPairSerializer',  # Replace with your path
 }
-
+"""
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -175,12 +175,52 @@ LOGGING = {
             'level': 'INFO',
         },
     },
+}"""
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '{levelname} {asctime} {module} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'level': 'INFO',
+            'class': 'logging.StreamHandler',  # This handler outputs logs to terminal
+            'formatter': 'verbose',
+        },
+        'file': {
+            'level': 'INFO',
+            'class': 'logging.FileHandler',
+            'filename': os.path.join(BASE_DIR, 'logs', 'django.log'),
+            'formatter': 'verbose',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console', 'file'],
+            'level': 'INFO',
+            'propagate': True,
+        },
+        'django.request': {
+            'handlers': ['console', 'file'],
+            'level': 'INFO',
+            'propagate': True,
+        },
+        'ajapp': {  # Replace 'ajapp' with your app name
+            'handlers': ['console', 'file'],
+            'level': 'INFO',
+        },
+    },
 }
+
 # settings.py
 import os
 # URL for accessing media files (for development purposes)
-MEDIA_URL = '/media/'
-
+#MEDIA_URL = '/media/'
+MEDIA_URL = 'https://api.ablejobshub.com/media/'
 # Directory on the server where media files will be stored
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 

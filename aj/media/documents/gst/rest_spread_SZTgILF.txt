@@ -1,0 +1,14 @@
+
+/* Example for Spread operator */
+const fruits1 = ['apple','banana']
+const fruits2 = ['oranges', 'pineapple','papaya']
+const fruits = [...fruits1, ...fruits2]
+console.log(fruits)
+
+
+/* Example for Rest operator*/
+const getFamily = (kiranmai, ...family) => {
+    console.log(...family)
+}
+getFamily('kiranmai','jhansi','daddy','Daddy')
+

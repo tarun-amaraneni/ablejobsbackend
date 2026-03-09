@@ -1,0 +1,26 @@
+git status 
+
+git checkout -b feature/BRANCH NAME
+
+NOW DO CHANGES 
+
+git status 
+
+git add  CHANGED FILE NAMES
+
+git commit -m "COMMIT MESSAGE"
+
+git push origin feature/BRANCH NAME
+
+
+OPEN GIT
+
+COMPARE & PULL REQUEST 
+
+ AFTER MERGING 
+git checkout main
+
+git pull origin main
+
+
+DONE DEAL.....
